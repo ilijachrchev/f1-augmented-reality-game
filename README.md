@@ -1,93 +1,64 @@
-# f1-ar
+# F1 AR Race
 
+A small AR app for iPhone where you put a Formula 1 race track on your desk or floor and watch a race happen on it. Made for the Augmented Reality course.
 
+## Team
 
-## Getting started
+- [Ilija Chrchev] — @ilijachrchev
+- [Luka Georgieski] — @89241332
+- [Nikola Murgoski] — @nikolamurgo
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## What the app does
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+You open the app on an iPhone. It asks you to scan a flat surface — a desk, a table, the floor. Once it finds a surface, you tap on it and a small F1 track shows up there. You pick a team and a driver from the 2024 season, then watch a race with 20 cars going for 5 laps. You don't drive. You walk around the table and watch from any angle.
 
-## Add your files
+That's the whole thing. A small race that happens on your desk.
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## How it works in steps
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/ilijachrchev-group/f1-ar.git
-git branch -M main
-git push -uf origin main
-```
+1. Open the app
+2. Move the phone around so it can see the floor or the table
+3. Tap the floor where you want the track
+4. Pick a team
+5. Pick a driver
+6. Cars line up, countdown starts
+7. Race runs for 5 laps
+8. Final results show up at the end
 
-## Integrate with your tools
+## What we are using
 
-* [Set up project integrations](https://gitlab.com/ilijachrchev-group/f1-ar/-/settings/integrations)
+- Unity 6000.3.10f1 LTS
+- AR Foundation
+- ARKit XR Plugin
+- Unity Splines
+- C#
+- GitLab for version control
+- iPhone for testing
+- Xcode (only on the team member with the MacBook)
 
-## Collaborate with your team
+## How to open the project
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+1. Install Unity Hub from `unity.com/download`
+2. Install Unity 6000.3.10f1 LTS through Unity Hub. Make sure to add the iOS Build Support module while installing.
+3. Clone this repo: `git clone https://gitlab.com/ilijachrchev-group/f1-ar/`
+4. In Unity Hub, click Add → Add project from disk, pick the cloned folder.
+5. Open the project. First load takes a few minutes.
 
-## Test and Deploy
+## How to build for iPhone
 
-Use the built-in continuous integration in GitLab.
+Only the team member with a MacBook can do the actual iPhone build, because Apple needs Xcode and Xcode only runs on macOS. The workflow is:
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+1. Pull the latest from GitLab
+2. In Unity, File → Build Profiles → iOS → Build
+3. Open the generated Xcode project
+4. Plug in the iPhone, sign in with an Apple ID in Xcode, hit run
 
-***
+Apps signed with a free Apple ID expire after 7 days on the iPhone, so we rebuild before the demo.
 
-# Editing this README
+## Branches
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- `main` — only stable demo builds go here
+- `dev` — where we merge things together each week
+- `feature/ar-track` — AR and track work
+- `feature/race-engine` — cars and race logic
+- `feature/ui-data` — UI, F1 data, sounds, builds
