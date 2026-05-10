@@ -5,7 +5,7 @@ A small AR app for iPhone where you put a Formula 1 race track on your desk or f
 ## Team
 
 - [Ilija Chrchev] — @ilijachrchev
-- [Luka Georgieski] — @89241332
+- [Luka Georgieski] — @luka.georgieski
 - [Nikola Murgoski] — @nikolamurgo
 
 ## What the app does
