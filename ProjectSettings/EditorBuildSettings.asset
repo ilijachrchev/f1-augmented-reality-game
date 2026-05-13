@@ -8,6 +8,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/Scenes/DriverSelection.unity
+    guid: fab63f232d64d4d4293d10a5e299f6b6
+  - enabled: 1
+    path: Assets/Scenes/TeamSelection.unity
+    guid: 2ec93a099f58cf7478fa685798e339bb
+  - enabled: 1
+    path: Assets/Scenes/MainMenu.unity
+    guid: c18f3ec9f601d8948811ab4c766d5f00
   m_configObjects:
     UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: 5cfa06b31a128cb4ea48712a84d79e10, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
