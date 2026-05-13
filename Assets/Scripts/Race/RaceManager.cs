@@ -1,14 +1,20 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 
 // will spawn N copies of formulas  at assigned start grid slots, and configure each one to follow waypoints
-public class RaceSpawner : MonoBehaviour
+public class RaceManager : MonoBehaviour
 {
     public GameObject carPrefab;
     public Transform[] startSlots;
     public Transform[] waypoints;
     public float baseSpeed = 2f;
     public float speedVariation = 0.3f;
+
+    public int targetLaps = 5;
+
+    private List<WaypointFollower> cars = new List<WaypointFollower>();
+    private bool raceFinished = false;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -29,6 +35,7 @@ public class RaceSpawner : MonoBehaviour
             {
                 follower.waypoints = waypoints;
                 follower.speed = baseSpeed + Random.Range(-speedVariation, speedVariation);
+                cars.Add(follower);
             }
             else
             {
@@ -41,6 +48,16 @@ public class RaceSpawner : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        
+        if (raceFinished) return;
+
+        for (int i = 0; i < cars.Count; i++)
+        {
+            if (cars[i].LapsCompleted >= targetLaps)
+            {
+                raceFinished = true;
+                Debug.Log("RACE IS FINISHED!!!! Winner is " + cars[i].gameObject.name);
+                return;
+            }
+        }
     }
 }

@@ -852,6 +852,7 @@ MonoBehaviour:
   - {fileID: 1402253791}
   baseSpeed: 2
   speedVariation: 1
+  targetLaps: 2
 --- !u!4 &1827879740
 Transform:
   m_ObjectHideFlags: 0
