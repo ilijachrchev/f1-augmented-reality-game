@@ -56,8 +56,18 @@ public class RaceManager : MonoBehaviour
             {
                 raceFinished = true;
                 Debug.Log("RACE IS FINISHED!!!! Winner is " + cars[i].gameObject.name);
+                StopAllCars();
                 return;
             }
+        }
+    }
+
+    // sets isStopped flag on all cars true, called after we have a winner
+    private void StopAllCars()
+    {
+        for (int i = 0; i < cars.Count; i++)
+        {
+            cars[i].isStoped = true;
         }
     }
 }

@@ -11,10 +11,12 @@ public class WaypointFollower : MonoBehaviour
     private int currentIndex = 0;
 
     public int LapsCompleted { get; private set; } = 0;
+    public bool isStoped = false;
 
     private void Update()
     {
         if (waypoints == null || waypoints.Length == 0) return;
+        if (isStoped) return;
 
         Transform target = waypoints[currentIndex];
 
