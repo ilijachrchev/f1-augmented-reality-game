@@ -12,6 +12,12 @@ public class TeamSelectionUI : MonoBehaviour
 
     void Start()
     {
+        if (GameState.Instance == null)
+        {
+            Debug.LogError("No GameState found in TeamSelection scene.");
+            return;
+        }
+
         PopulateTeams();
     }
 

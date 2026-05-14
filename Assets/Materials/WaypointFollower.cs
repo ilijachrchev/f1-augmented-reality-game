@@ -8,14 +8,34 @@ public class WaypointFollower : MonoBehaviour
     public float speed = 2f;
     public float arriveDistance = 0.1f;
     public float turnSpeed = 5f;
+    public DriverData Driver { get; private set; }
+    public TeamData Team { get; private set; }
+    public string DriverCode => Driver != null ? Driver.driverId.ToUpperInvariant() : gameObject.name;
+
     private int currentIndex = 0;
+    private float distanceToCurrentWaypoint = 0f;
 
 
     public int targetLaps = 5;
     public int CurrentWaypointIndex => currentIndex;
+    public float DistanceToCurrentWaypoint => distanceToCurrentWaypoint;
 
     public int LapsCompleted { get; private set; } = 0;
     public bool isStopped = false;
+
+    public void Configure(Transform[] raceWaypoints, DriverData driver, TeamData team, int laps, float carSpeed)
+    {
+        waypoints = raceWaypoints;
+        Driver = driver;
+        Team = team;
+        targetLaps = laps;
+        speed = carSpeed;
+        LapsCompleted = 0;
+        currentIndex = 0;
+        isStopped = true;
+
+        ApplyTeamColor();
+    }
 
     private void Update()
     {
@@ -44,8 +64,8 @@ public class WaypointFollower : MonoBehaviour
             speed * Time.deltaTime
         );
 
-        float distance = Vector3.Distance(transform.position, target.position);
-        if (distance < arriveDistance)
+        distanceToCurrentWaypoint = Vector3.Distance(transform.position, target.position);
+        if (distanceToCurrentWaypoint < arriveDistance)
         {
             int nextIndex = (currentIndex + 1) % waypoints.Length;
 
@@ -64,4 +84,21 @@ public class WaypointFollower : MonoBehaviour
         }
     }
 
+    private void ApplyTeamColor()
+    {
+        if (Team == null || string.IsNullOrEmpty(Team.colorHex))
+        {
+            return;
+        }
+
+        if (!ColorUtility.TryParseHtmlString(Team.colorHex, out Color teamColor))
+        {
+            return;
+        }
+
+        foreach (Renderer renderer in GetComponentsInChildren<Renderer>())
+        {
+            renderer.material.color = teamColor;
+        }
+    }
 }

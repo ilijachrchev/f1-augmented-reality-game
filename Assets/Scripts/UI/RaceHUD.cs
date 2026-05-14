@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
@@ -8,6 +6,7 @@ public class RaceHUD : MonoBehaviour
     public TMP_Text lapText;
     public TMP_Text raceTimeText;
     public TMP_Text leaderText;
+    public TMP_Text statusText;
 
     private float raceTime = 0f;
     private bool isRacing = false;
@@ -21,44 +20,94 @@ public class RaceHUD : MonoBehaviour
     {
         if (GameState.Instance == null) return;
 
-        if (GameState.Instance.CurrentRaceState == RaceState.Racing)
+        RaceState state = GameState.Instance.CurrentRaceState;
+
+        if (state == RaceState.Racing)
         {
             isRacing = true;
             raceTime += Time.deltaTime;
             UpdateRaceTime();
         }
-
-        if (isRacing)
+        else if (state == RaceState.Countdown)
         {
-            UpdateHUD();
+            isRacing = false;
+            raceTime = 0f;
+            UpdateRaceTime();
         }
+
+        // RaceManager owns lap, leader, countdown, and results text.
     }
 
     void UpdateHUD()
     {
-        // Lap text - will be updated by Cim's race engine in Week 3
-        lapText.text = "Lap: 1/5";
+        if (lapText != null)
+        {
+            lapText.text = "Lap: 1/5";
+        }
 
-        // Leader text - will be updated by Cim's race engine in Week 3
-        leaderText.text = "Leader: ---";
+        if (leaderText != null)
+        {
+            leaderText.text = "Leader: ---";
+        }
     }
 
     void UpdateRaceTime()
     {
         int minutes = Mathf.FloorToInt(raceTime / 60f);
         int seconds = Mathf.FloorToInt(raceTime % 60f);
-        raceTimeText.text = $"Time: {minutes}:{seconds:00}";
+        if (raceTimeText != null)
+        {
+            raceTimeText.text = $"Time: {minutes}:{seconds:00}";
+        }
     }
 
-    // This will be called by Cim's race engine to update lap info
     public void SetLapInfo(int currentLap, int totalLaps)
     {
-        lapText.text = $"Lap: {currentLap}/{totalLaps}";
+        if (lapText != null)
+        {
+            lapText.text = $"Lap: {currentLap}/{totalLaps}";
+        }
     }
 
-    // This will be called by Cim's race engine to update leader info
     public void SetLeader(string driverCode)
     {
-        leaderText.text = $"Leader: {driverCode}";
+        if (leaderText != null)
+        {
+            leaderText.text = $"Leader: {driverCode}";
+        }
+    }
+
+    public void SetCountdown(float secondsRemaining)
+    {
+        TMP_Text targetText = GetStatusText();
+        if (targetText == null)
+        {
+            return;
+        }
+
+        if (secondsRemaining > 0f)
+        {
+            targetText.text = "Start: " + Mathf.CeilToInt(secondsRemaining);
+        }
+        else if (statusText != null && GameState.Instance != null && GameState.Instance.CurrentRaceState == RaceState.Racing)
+        {
+            targetText.text = "Racing";
+        }
+    }
+
+    public void SetResults(string resultsText)
+    {
+        TMP_Text targetText = GetStatusText();
+        if (targetText == null || string.IsNullOrEmpty(resultsText))
+        {
+            return;
+        }
+
+        targetText.text = resultsText;
+    }
+
+    private TMP_Text GetStatusText()
+    {
+        return statusText != null ? statusText : leaderText;
     }
 }

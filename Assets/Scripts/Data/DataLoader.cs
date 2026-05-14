@@ -34,10 +34,20 @@ public class DataLoader : MonoBehaviour
 
     void Awake()
     {
+        EnsureLoaded();
+    }
+
+    public static void EnsureLoaded()
+    {
+        if (Teams != null && Drivers != null)
+        {
+            return;
+        }
+
         LoadF1Data();
     }
 
-    void LoadF1Data()
+    private static void LoadF1Data()
     {
         TextAsset jsonFile = Resources.Load<TextAsset>("f1_2024");
 
@@ -50,6 +60,12 @@ public class DataLoader : MonoBehaviour
         F1Data data = JsonUtility.FromJson<F1Data>(jsonFile.text);
         Teams = new List<TeamData>();
         Drivers = new List<DriverData>();
+
+        if (data == null || data.teams == null)
+        {
+            Debug.LogError("f1_2024.json is invalid or contains no teams.");
+            return;
+        }
 
         foreach (TeamJSON t in data.teams)
         {

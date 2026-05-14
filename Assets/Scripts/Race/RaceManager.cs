@@ -1,87 +1,243 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-
-// will spawn N copies of formulas  at assigned start grid slots, and configure each one to follow waypoints
 public class RaceManager : MonoBehaviour
 {
-    public enum RaceState
-    {
-        Countdown,
-        Racing,
-        Finished
-    }
-
     public GameObject carPrefab;
     public Transform[] startSlots;
     public Transform[] waypoints;
-    public float baseSpeed = 2f;
-    public float speedVariation = 0.3f;
-
+    public float baseSpeed = 0.55f;
+    public float speedVariation = 0.12f;
     public int targetLaps = 5;
-
-    private List<WaypointFollower> cars = new List<WaypointFollower>();
-    private bool resultsLogged = false;
-
+    public int carCount = 20;
     public float countdownDuration = 3f;
-    public RaceState State { get; private set; } = RaceState.Countdown;
+    public RaceHUD raceHUD;
+
+    public RaceState State { get; private set; } = RaceState.PreRace;
     public float CountdownRemaining { get; private set; }
+
+    private readonly List<WaypointFollower> cars = new();
+    private bool resultsLogged = false;
     private int lastWholeSecondLogged = -1;
+    private GameObject generatedRoot;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void Start()
     {
-        if (carPrefab == null || startSlots == null || startSlots.Length == 0 || waypoints == null || waypoints.Length == 0 )
-        {
-            Debug.LogError("RaceSpawner: Either no prefab, no start slots or no waypoints assigned");
-            return;
-        }
-
-        for (int i = 0; i < startSlots.Length; i++)
-        {
-            Transform slot = startSlots[i];
-            GameObject car = Instantiate(carPrefab, slot.position, slot.rotation);
-            car.name = "Car_" + (i);
-
-            WaypointFollower follower = car.GetComponent<WaypointFollower>();
-            if (follower != null)
-            {
-                follower.waypoints = waypoints;
-                follower.speed = baseSpeed + Random.Range(-speedVariation, speedVariation);
-                follower.targetLaps = targetLaps;
-
-                follower.isStopped = true;
-                cars.Add(follower);
-            }
-            else
-            {
-                Debug.LogError("RaceSpawner: Car prefab does not have a WaypointFollower component");
-            }
-        }
-
-        State = RaceState.Countdown;
-        CountdownRemaining = countdownDuration;
-        lastWholeSecondLogged = -1;
-
+        DataLoader.EnsureLoaded();
+        EnsureGameState();
+        EnsureSceneReferences();
+        PrepareRace();
     }
 
-    // Update is called once per frame
-    void Update()
+    private void Update()
     {
         switch (State)
         {
             case RaceState.Countdown:
                 UpdateCountdown();
                 break;
-
             case RaceState.Racing:
                 UpdateRacing();
                 break;
-
-            case RaceState.Finished:
-                // do nothing, wait for reset or something
-                break;
         }
+
+        UpdateHud();
+    }
+
+    private void EnsureGameState()
+    {
+        if (GameState.Instance != null)
+        {
+            return;
+        }
+
+        var stateObject = new GameObject("GameState");
+        stateObject.AddComponent<GameState>();
+    }
+
+    private void EnsureSceneReferences()
+    {
+        if (raceHUD == null)
+        {
+            raceHUD = FindFirstObjectByType<RaceHUD>();
+        }
+
+        if (waypoints == null || waypoints.Length == 0 || startSlots == null || startSlots.Length < carCount)
+        {
+            GenerateEditorRaceLayout();
+        }
+    }
+
+    private void GenerateEditorRaceLayout()
+    {
+        if (generatedRoot != null)
+        {
+            Destroy(generatedRoot);
+        }
+
+        generatedRoot = new GameObject("Generated Editor Race Layout");
+
+        var waypointParent = new GameObject("Generated Waypoints");
+        waypointParent.transform.SetParent(generatedRoot.transform, false);
+
+        int waypointCount = 12;
+        waypoints = new Transform[waypointCount];
+        float radiusX = 2.1f;
+        float radiusZ = 1.15f;
+
+        for (int i = 0; i < waypointCount; i++)
+        {
+            float angle = i * Mathf.PI * 2f / waypointCount;
+            var waypoint = new GameObject("WP_" + i).transform;
+            waypoint.SetParent(waypointParent.transform, false);
+            waypoint.localPosition = new Vector3(Mathf.Cos(angle) * radiusX, 0f, Mathf.Sin(angle) * radiusZ);
+            waypoints[i] = waypoint;
+        }
+
+        var gridParent = new GameObject("Generated Start Grid");
+        gridParent.transform.SetParent(generatedRoot.transform, false);
+        startSlots = new Transform[carCount];
+
+        for (int i = 0; i < carCount; i++)
+        {
+            int row = i / 2;
+            int column = i % 2;
+            var slot = new GameObject("Slot_" + i).transform;
+            slot.SetParent(gridParent.transform, false);
+            slot.localPosition = new Vector3(-1.85f - row * 0.16f, 0.03f, column == 0 ? -0.18f : 0.18f);
+            slot.localRotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
+            startSlots[i] = slot;
+        }
+
+        CreateVisibleEditorTrack();
+    }
+
+    private void CreateVisibleEditorTrack()
+    {
+        var basePlate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        basePlate.name = "Generated Grass Base";
+        basePlate.transform.SetParent(generatedRoot.transform, false);
+        basePlate.transform.localPosition = new Vector3(0f, -0.02f, 0f);
+        basePlate.transform.localScale = new Vector3(5.2f, 0.03f, 3.2f);
+        basePlate.GetComponent<Renderer>().material.color = new Color(0.06f, 0.36f, 0.13f);
+
+        for (int i = 0; i < waypoints.Length; i++)
+        {
+            Transform a = waypoints[i];
+            Transform b = waypoints[(i + 1) % waypoints.Length];
+            Vector3 midpoint = (a.position + b.position) * 0.5f;
+            Vector3 delta = b.position - a.position;
+
+            var road = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            road.name = "Generated Road Segment";
+            road.transform.SetParent(generatedRoot.transform, true);
+            road.transform.position = midpoint + Vector3.up * 0.005f;
+            road.transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
+            road.transform.localScale = new Vector3(0.32f, 0.02f, delta.magnitude);
+            road.GetComponent<Renderer>().material.color = new Color(0.045f, 0.045f, 0.05f);
+        }
+
+        var startLine = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        startLine.name = "Generated Start Finish Line";
+        startLine.transform.SetParent(generatedRoot.transform, false);
+        startLine.transform.localPosition = waypoints[0].localPosition + Vector3.up * 0.025f;
+        startLine.transform.localRotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
+        startLine.transform.localScale = new Vector3(0.45f, 0.02f, 0.04f);
+        startLine.GetComponent<Renderer>().material.color = Color.white;
+    }
+
+    private void PrepareRace()
+    {
+        cars.Clear();
+        resultsLogged = false;
+
+        int spawnCount = Mathf.Min(carCount, startSlots.Length);
+        for (int i = 0; i < spawnCount; i++)
+        {
+            WaypointFollower follower = SpawnCar(i);
+            if (follower != null)
+            {
+                cars.Add(follower);
+            }
+        }
+
+        SetState(RaceState.Countdown);
+        CountdownRemaining = countdownDuration;
+        lastWholeSecondLogged = -1;
+        Debug.Log("Race ready with " + cars.Count + " cars.");
+    }
+
+    private WaypointFollower SpawnCar(int index)
+    {
+        Transform slot = startSlots[index];
+        GameObject car = carPrefab != null
+            ? Instantiate(carPrefab, slot.position, slot.rotation)
+            : CreatePrimitiveCar(slot.position, slot.rotation);
+
+        DriverData driver = GetDriverForGridPosition(index);
+        TeamData team = GetTeamForDriver(driver);
+        car.name = driver != null ? "Car_" + driver.driverId.ToUpperInvariant() : "Car_" + index;
+
+        var follower = car.GetComponent<WaypointFollower>();
+        if (follower == null)
+        {
+            follower = car.AddComponent<WaypointFollower>();
+        }
+
+        float driverBoost = driver != null ? Mathf.InverseLerp(70f, 100f, driver.speed) * 0.2f : 0f;
+        float speed = baseSpeed + driverBoost + Random.Range(-speedVariation, speedVariation);
+        follower.Configure(waypoints, driver, team, targetLaps, speed);
+        return follower;
+    }
+
+    private GameObject CreatePrimitiveCar(Vector3 position, Quaternion rotation)
+    {
+        var car = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        car.transform.SetPositionAndRotation(position, rotation);
+        car.transform.localScale = new Vector3(0.09f, 0.05f, 0.18f);
+        return car;
+    }
+
+    private DriverData GetDriverForGridPosition(int index)
+    {
+        if (DataLoader.Drivers == null || DataLoader.Drivers.Count == 0)
+        {
+            return null;
+        }
+
+        DriverData selected = GameState.Instance != null ? GameState.Instance.SelectedDriver : null;
+        if (index == 0 && selected != null)
+        {
+            return selected;
+        }
+
+        int driverIndex = selected == null ? index : index - 1;
+        foreach (DriverData driver in DataLoader.Drivers)
+        {
+            if (selected != null && driver.driverId == selected.driverId)
+            {
+                continue;
+            }
+
+            if (driverIndex == 0)
+            {
+                return driver;
+            }
+
+            driverIndex--;
+        }
+
+        return DataLoader.Drivers[index % DataLoader.Drivers.Count];
+    }
+
+    private TeamData GetTeamForDriver(DriverData driver)
+    {
+        if (driver == null || DataLoader.Teams == null)
+        {
+            return null;
+        }
+
+        return DataLoader.Teams.Find(team => team.teamId == driver.teamId);
     }
 
     private void UpdateCountdown()
@@ -105,59 +261,92 @@ public class RaceManager : MonoBehaviour
     private void StartRace()
     {
         Debug.Log("GO!");
-        State = RaceState.Racing;
+        SetState(RaceState.Racing);
 
-        for (int i = 0; i < cars.Count; i++)
+        foreach (WaypointFollower car in cars)
         {
-            cars[i].isStopped = false;
+            car.isStopped = false;
         }
     }
 
     private void UpdateRacing()
     {
-        if (resultsLogged) return;
-        if (AllCarsFinished())
+        if (resultsLogged)
         {
+            return;
+        }
+
+        WaypointFollower leader = GetLeader();
+        if (leader != null && leader.LapsCompleted >= targetLaps)
+        {
+            StopAllCars();
             LogFinalStandings();
             resultsLogged = true;
-            State = RaceState.Finished;
+            SetState(RaceState.Finished);
         }
     }
 
-    // sets isStopped flag on all cars true, called after we have a winner
     private void StopAllCars()
     {
-        for (int i = 0; i < cars.Count; i++)
+        foreach (WaypointFollower car in cars)
         {
-            cars[i].isStopped = true;
+            car.isStopped = true;
         }
-    }
-
-    private bool AllCarsFinished()
-    {
-        for(int i = 0; i < cars.Count; i++)
-        {
-            if (!cars[i].isStopped) return false;
-        }
-        return true;
     }
 
     public List<WaypointFollower> GetRanking()
     {
-        List<WaypointFollower> sorted = new List<WaypointFollower>(cars);
-
+        List<WaypointFollower> sorted = new(cars);
         sorted.Sort((a, b) =>
         {
             if (a.LapsCompleted != b.LapsCompleted)
             {
-                return b.LapsCompleted.CompareTo(a.LapsCompleted); // more laps first
+                return b.LapsCompleted.CompareTo(a.LapsCompleted);
             }
-            else
+
+            if (a.CurrentWaypointIndex != b.CurrentWaypointIndex)
             {
-                return b.CurrentWaypointIndex.CompareTo(a.CurrentWaypointIndex); // further waypoint first
+                return b.CurrentWaypointIndex.CompareTo(a.CurrentWaypointIndex);
             }
+
+            return a.DistanceToCurrentWaypoint.CompareTo(b.DistanceToCurrentWaypoint);
         });
         return sorted;
+    }
+
+    private WaypointFollower GetLeader()
+    {
+        List<WaypointFollower> ranking = GetRanking();
+        return ranking.Count > 0 ? ranking[0] : null;
+    }
+
+    private void UpdateHud()
+    {
+        if (raceHUD == null)
+        {
+            return;
+        }
+
+        WaypointFollower leader = GetLeader();
+        int lap = leader != null ? Mathf.Clamp(leader.LapsCompleted + 1, 1, targetLaps) : 1;
+        raceHUD.SetLapInfo(lap, targetLaps);
+        raceHUD.SetLeader(leader != null ? leader.DriverCode : "---");
+        raceHUD.SetCountdown(State == RaceState.Countdown ? CountdownRemaining : -1f);
+        raceHUD.SetResults(State == RaceState.Finished ? BuildResultsText() : string.Empty);
+    }
+
+    private string BuildResultsText()
+    {
+        List<WaypointFollower> ranking = GetRanking();
+        int count = Mathf.Min(5, ranking.Count);
+        var lines = new List<string> { "Finished" };
+
+        for (int i = 0; i < count; i++)
+        {
+            lines.Add("P" + (i + 1) + " " + ranking[i].DriverCode);
+        }
+
+        return string.Join("\n", lines);
     }
 
     private void LogFinalStandings()
@@ -166,8 +355,16 @@ public class RaceManager : MonoBehaviour
         List<WaypointFollower> ranking = GetRanking();
         for (int i = 0; i < ranking.Count; i++)
         {
-            Debug.Log("P" + ( i+1 ) + ": " + ranking[i].gameObject.name + " (" + ranking[i].LapsCompleted + " laps)");
+            Debug.Log("P" + (i + 1) + ": " + ranking[i].DriverCode + " (" + ranking[i].LapsCompleted + " laps)");
         }
+    }
 
+    private void SetState(RaceState state)
+    {
+        State = state;
+        if (GameState.Instance != null)
+        {
+            GameState.Instance.CurrentRaceState = state;
+        }
     }
 }

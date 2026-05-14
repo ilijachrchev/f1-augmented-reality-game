@@ -2,14 +2,33 @@ using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
+using UnityEngine.SceneManagement;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
 public static class ARSceneBootstrap
 {
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RegisterSceneLoadedHook()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void EnsureStepTwoARScene()
     {
+        if (SceneManager.GetActiveScene().name != "RaceScene")
+        {
+            return;
+        }
+
+        if (Object.FindFirstObjectByType<ARPlacementController>() != null
+            && Object.FindFirstObjectByType<RaceManager>() != null)
+        {
+            return;
+        }
+
         var session = Object.FindFirstObjectByType<ARSession>();
         if (session == null)
         {
@@ -59,6 +78,27 @@ public static class ARSceneBootstrap
             planeManager,
             null,
             instructionLabel);
+
+        EnsureRaceManager();
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name == "RaceScene")
+        {
+            EnsureStepTwoARScene();
+        }
+    }
+
+    private static void EnsureRaceManager()
+    {
+        if (Object.FindFirstObjectByType<RaceManager>() != null)
+        {
+            return;
+        }
+
+        var raceObject = new GameObject("RaceManager");
+        raceObject.AddComponent<RaceManager>();
     }
 
     private static XROrigin CreateXROrigin()

@@ -9,12 +9,15 @@ public class MainMenuUI : MonoBehaviour
 
     void Start()
     {
-        startButton.onClick.AddListener(OnStartPressed);
+        if (startButton != null)
+        {
+            startButton.onClick.AddListener(OnStartPressed);
+        }
     }
 
     void OnStartPressed()
     {
         Debug.Log("Start button pressed!");
-        // SceneManager.LoadScene("ARSetup"); -- uncomment this later when ARSetup scene exists
+        SceneManager.LoadScene("TeamSelection");
     }
 }

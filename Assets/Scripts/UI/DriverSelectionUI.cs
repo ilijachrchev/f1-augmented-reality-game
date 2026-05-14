@@ -18,6 +18,12 @@ public class DriverSelectionUI : MonoBehaviour
         Debug.Log($"GameState instance: {GameState.Instance}");
         Debug.Log($"Selected team: {GameState.Instance?.SelectedTeam?.displayName}");
 
+        if (GameState.Instance == null)
+        {
+            Debug.LogError("No GameState found in DriverSelection scene.");
+            return;
+        }
+
         TeamData selectedTeam = GameState.Instance.SelectedTeam;
 
         if (selectedTeam == null)
@@ -60,8 +66,14 @@ public class DriverSelectionUI : MonoBehaviour
 
     void OnDriverSelected(DriverData driver)
     {
+        if (driver == null)
+        {
+            Debug.LogError("Cannot start race because no driver was selected.");
+            return;
+        }
+
         Debug.Log($"Selected driver: {driver.fullName}");
         GameState.Instance.SelectedDriver = driver;
-   //   SceneManager.LoadScene("RaceScene"); ---- Uncomment when RaceScene exists
+        SceneManager.LoadScene("RaceScene");
     }
 }
