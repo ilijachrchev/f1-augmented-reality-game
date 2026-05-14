@@ -1,0 +1,84 @@
+{
+  "teams": [
+    {
+      "teamName": "Red Bull Racing",
+      "teamColor": "#3671C6",
+      "drivers": [
+        { "name": "Max Verstappen", "code": "VER", "number": 1, "speed": 98, "cornering": 97, "reliability": 95 },
+        { "name": "Sergio Perez", "code": "PER", "number": 11, "speed": 88, "cornering": 86, "reliability": 87 }
+      ]
+    },
+    {
+      "teamName": "Ferrari",
+      "teamColor": "#E8002D",
+      "drivers": [
+        { "name": "Charles Leclerc", "code": "LEC", "number": 16, "speed": 95, "cornering": 94, "reliability": 89 },
+        { "name": "Carlos Sainz", "code": "SAI", "number": 55, "speed": 91, "cornering": 90, "reliability": 92 }
+      ]
+    },
+    {
+      "teamName": "Mercedes",
+      "teamColor": "#27F4D2",
+      "drivers": [
+        { "name": "Lewis Hamilton", "code": "HAM", "number": 44, "speed": 94, "cornering": 93, "reliability": 93 },
+        { "name": "George Russell", "code": "RUS", "number": 63, "speed": 92, "cornering": 91, "reliability": 91 }
+      ]
+    },
+    {
+      "teamName": "McLaren",
+      "teamColor": "#FF8000",
+      "drivers": [
+        { "name": "Lando Norris", "code": "NOR", "number": 4, "speed": 99, "cornering": 99, "reliability": 99 },
+        { "name": "Oscar Piastri", "code": "PIA", "number": 81, "speed": 90, "cornering": 89, "reliability": 90 }
+      ]
+    },
+    {
+      "teamName": "Aston Martin",
+      "teamColor": "#229971",
+      "drivers": [
+        { "name": "Fernando Alonso", "code": "ALO", "number": 14, "speed": 91, "cornering": 92, "reliability": 88 },
+        { "name": "Lance Stroll", "code": "STR", "number": 18, "speed": 82, "cornering": 80, "reliability": 85 }
+      ]
+    },
+    {
+      "teamName": "Alpine",
+      "teamColor": "#0093CC",
+      "drivers": [
+        { "name": "Pierre Gasly", "code": "GAS", "number": 10, "speed": 84, "cornering": 83, "reliability": 84 },
+        { "name": "Esteban Ocon", "code": "OCO", "number": 31, "speed": 83, "cornering": 82, "reliability": 83 }
+      ]
+    },
+    {
+      "teamName": "Williams",
+      "teamColor": "#64C4FF",
+      "drivers": [
+        { "name": "Alexander Albon", "code": "ALB", "number": 23, "speed": 85, "cornering": 84, "reliability": 86 },
+        { "name": "Logan Sargeant", "code": "SAR", "number": 2, "speed": 78, "cornering": 77, "reliability": 80 }
+      ]
+    },
+    {
+      "teamName": "RB",
+      "teamColor": "#6692FF",
+      "drivers": [
+        { "name": "Yuki Tsunoda", "code": "TSU", "number": 22, "speed": 84, "cornering": 83, "reliability": 82 },
+        { "name": "Daniel Ricciardo", "code": "RIC", "number": 3, "speed": 83, "cornering": 82, "reliability": 81 }
+      ]
+    },
+    {
+      "teamName": "Haas",
+      "teamColor": "#B6BABD",
+      "drivers": [
+        { "name": "Nico Hulkenberg", "code": "HUL", "number": 27, "speed": 82, "cornering": 81, "reliability": 84 },
+        { "name": "Kevin Magnussen", "code": "MAG", "number": 20, "speed": 80, "cornering": 79, "reliability": 80 }
+      ]
+    },
+    {
+      "teamName": "Kick Sauber",
+      "teamColor": "#52E252",
+      "drivers": [
+        { "name": "Valtteri Bottas", "code": "BOT", "number": 77, "speed": 83, "cornering": 82, "reliability": 85 },
+        { "name": "Zhou Guanyu", "code": "ZHO", "number": 24, "speed": 79, "cornering": 78, "reliability": 81 }
+      ]
+    }
+  ]
+}
