@@ -10,6 +10,9 @@ public class WaypointFollower : MonoBehaviour
     public float turnSpeed = 5f;
     private int currentIndex = 0;
 
+    public int targetLaps = 5;
+    public int CurrentWaypointIndex => currentIndex;
+
     public int LapsCompleted { get; private set; } = 0;
     public bool isStoped = false;
 
@@ -21,7 +24,7 @@ public class WaypointFollower : MonoBehaviour
         Transform target = waypoints[currentIndex];
 
         Vector3 direction = target.position - transform.position;
-        direction.y = 0;
+        direction.y = 0f;
 
         if (direction.sqrMagnitude > 0.001f)
         {
@@ -49,6 +52,12 @@ public class WaypointFollower : MonoBehaviour
             {
                 LapsCompleted++;
                 Debug.Log(gameObject.name + " completed lap " + LapsCompleted);
+
+                if (LapsCompleted >= targetLaps)
+                {
+                    isStoped = true;
+                    Debug.Log(gameObject.name + " has finished the race");
+                }
             }
             currentIndex = nextIndex;
         }

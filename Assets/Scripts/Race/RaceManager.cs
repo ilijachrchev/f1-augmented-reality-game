@@ -14,7 +14,7 @@ public class RaceManager : MonoBehaviour
     public int targetLaps = 5;
 
     private List<WaypointFollower> cars = new List<WaypointFollower>();
-    private bool raceFinished = false;
+    private bool resultsLogged = false;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -30,11 +30,13 @@ public class RaceManager : MonoBehaviour
             Transform slot = startSlots[i];
             GameObject car = Instantiate(carPrefab, slot.position, slot.rotation);
             car.name = "Car_" + (i);
+
             WaypointFollower follower = car.GetComponent<WaypointFollower>();
             if (follower != null)
             {
                 follower.waypoints = waypoints;
                 follower.speed = baseSpeed + Random.Range(-speedVariation, speedVariation);
+                follower.targetLaps = targetLaps;
                 cars.Add(follower);
             }
             else
@@ -48,17 +50,12 @@ public class RaceManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (raceFinished) return;
+        if (resultsLogged) return;
 
-        for (int i = 0; i < cars.Count; i++)
+        if (AllCarsFinished())
         {
-            if (cars[i].LapsCompleted >= targetLaps)
-            {
-                raceFinished = true;
-                Debug.Log("RACE IS FINISHED!!!! Winner is " + cars[i].gameObject.name);
-                StopAllCars();
-                return;
-            }
+            LogFinalStandings();
+            resultsLogged = true;
         }
     }
 
@@ -69,5 +66,43 @@ public class RaceManager : MonoBehaviour
         {
             cars[i].isStoped = true;
         }
+    }
+
+    private bool AllCarsFinished()
+    {
+        for(int i = 0; i < cars.Count; i++)
+        {
+            if (!cars[i].isStoped) return false;
+        }
+        return true;
+    }
+
+    public List<WaypointFollower> GetRanking()
+    {
+        List<WaypointFollower> sorted = new List<WaypointFollower>(cars);
+
+        sorted.Sort((a, b) =>
+        {
+            if (a.LapsCompleted != b.LapsCompleted)
+            {
+                return b.LapsCompleted.CompareTo(a.LapsCompleted); // more laps first
+            }
+            else
+            {
+                return b.CurrentWaypointIndex.CompareTo(a.CurrentWaypointIndex); // further waypoint first
+            }
+        });
+        return sorted;
+    }
+
+    private void LogFinalStandings()
+    {
+        Debug.Log("====== RACE FINISHED - FINAL STANDINGS ======");
+        List<WaypointFollower> ranking = GetRanking();
+        for (int i = 0; i < ranking.Count; i++)
+        {
+            Debug.Log("P" + ( i+1 ) + ": " + ranking[i].gameObject.name + " (" + ranking[i].LapsCompleted + " laps)");
+        }
+
     }
 }
