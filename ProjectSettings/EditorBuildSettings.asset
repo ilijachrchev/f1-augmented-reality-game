@@ -17,6 +17,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/MainMenu.unity
     guid: c18f3ec9f601d8948811ab4c766d5f00
+  - enabled: 1
+    path: Assets/Scenes/RaceScene.unity
+    guid: 65ef7d924e079934785a0df53075a754
   m_configObjects:
     UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: 5cfa06b31a128cb4ea48712a84d79e10, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
