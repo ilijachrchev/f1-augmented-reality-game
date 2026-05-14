@@ -5,6 +5,13 @@ using UnityEngine;
 // will spawn N copies of formulas  at assigned start grid slots, and configure each one to follow waypoints
 public class RaceManager : MonoBehaviour
 {
+    public enum RaceState
+    {
+        Countdown,
+        Racing,
+        Finished
+    }
+
     public GameObject carPrefab;
     public Transform[] startSlots;
     public Transform[] waypoints;
@@ -15,6 +22,11 @@ public class RaceManager : MonoBehaviour
 
     private List<WaypointFollower> cars = new List<WaypointFollower>();
     private bool resultsLogged = false;
+
+    public float countdownDuration = 3f;
+    public RaceState State { get; private set; } = RaceState.Countdown;
+    public float CountdownRemaining { get; private set; }
+    private int lastWholeSecondLogged = -1;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -37,6 +49,8 @@ public class RaceManager : MonoBehaviour
                 follower.waypoints = waypoints;
                 follower.speed = baseSpeed + Random.Range(-speedVariation, speedVariation);
                 follower.targetLaps = targetLaps;
+
+                follower.isStopped = true;
                 cars.Add(follower);
             }
             else
@@ -45,17 +59,68 @@ public class RaceManager : MonoBehaviour
             }
         }
 
+        State = RaceState.Countdown;
+        CountdownRemaining = countdownDuration;
+        lastWholeSecondLogged = -1;
+
     }
 
     // Update is called once per frame
     void Update()
     {
-        if (resultsLogged) return;
+        switch (State)
+        {
+            case RaceState.Countdown:
+                UpdateCountdown();
+                break;
 
+            case RaceState.Racing:
+                UpdateRacing();
+                break;
+
+            case RaceState.Finished:
+                // do nothing, wait for reset or something
+                break;
+        }
+    }
+
+    private void UpdateCountdown()
+    {
+        CountdownRemaining -= Time.deltaTime;
+
+        int wholeSecond = Mathf.CeilToInt(CountdownRemaining);
+        if (wholeSecond != lastWholeSecondLogged && wholeSecond > 0)
+        {
+            Debug.Log("Countdown: " + wholeSecond);
+            lastWholeSecondLogged = wholeSecond;
+        }
+
+        if (CountdownRemaining <= 0f)
+        {
+            CountdownRemaining = 0f;
+            StartRace();
+        }
+    }
+
+    private void StartRace()
+    {
+        Debug.Log("GO!");
+        State = RaceState.Racing;
+
+        for (int i = 0; i < cars.Count; i++)
+        {
+            cars[i].isStopped = false;
+        }
+    }
+
+    private void UpdateRacing()
+    {
+        if (resultsLogged) return;
         if (AllCarsFinished())
         {
             LogFinalStandings();
             resultsLogged = true;
+            State = RaceState.Finished;
         }
     }
 
@@ -64,7 +129,7 @@ public class RaceManager : MonoBehaviour
     {
         for (int i = 0; i < cars.Count; i++)
         {
-            cars[i].isStoped = true;
+            cars[i].isStopped = true;
         }
     }
 
@@ -72,7 +137,7 @@ public class RaceManager : MonoBehaviour
     {
         for(int i = 0; i < cars.Count; i++)
         {
-            if (!cars[i].isStoped) return false;
+            if (!cars[i].isStopped) return false;
         }
         return true;
     }
