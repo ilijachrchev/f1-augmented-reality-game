@@ -9,7 +9,7 @@ public class RaceManager : MonoBehaviour
     public float baseSpeed = 0.55f;
     public float speedVariation = 0.12f;
     public int targetLaps = 5;
-    public int carCount = 20;
+    public int carCount = 8;
     public float countdownDuration = 3f;
     public RaceHUD raceHUD;
 
@@ -98,15 +98,24 @@ public class RaceManager : MonoBehaviour
         gridParent.transform.SetParent(generatedRoot.transform, false);
         startSlots = new Transform[carCount];
 
+        float gridX = radiusX - 0.05f;
+        float laneOffset = 0.09f;
+        float rowSpacing = 0.22f;
+
         for (int i = 0; i < carCount; i++)
         {
             int row = i / 2;
             int column = i % 2;
             var slot = new GameObject("Slot_" + i).transform;
             slot.SetParent(gridParent.transform, false);
-            slot.localPosition = new Vector3(-1.85f - row * 0.16f, 0.03f, column == 0 ? -0.18f : 0.18f);
+            slot.localPosition = new Vector3(
+                gridX + (column == 0 ? -laneOffset : laneOffset),
+                0.03f,
+                -0.3f - row * rowSpacing
+            );
             slot.localRotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             startSlots[i] = slot;
+
         }
 
         CreateVisibleEditorTrack();
@@ -141,8 +150,8 @@ public class RaceManager : MonoBehaviour
         startLine.name = "Generated Start Finish Line";
         startLine.transform.SetParent(generatedRoot.transform, false);
         startLine.transform.localPosition = waypoints[0].localPosition + Vector3.up * 0.025f;
-        startLine.transform.localRotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
-        startLine.transform.localScale = new Vector3(0.45f, 0.02f, 0.04f);
+        startLine.transform.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+        startLine.transform.localScale = new Vector3(0.04f, 0.02f, 0.45f);
         startLine.GetComponent<Renderer>().material.color = Color.white;
     }
 
