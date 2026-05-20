@@ -21,6 +21,8 @@ public class RaceManager : MonoBehaviour
     private int lastWholeSecondLogged = -1;
     private GameObject generatedRoot;
 
+    public float dnfChanceMultiplier = 0.4f;
+
     private void Start()
     {
         DataLoader.EnsureLoaded();
@@ -196,6 +198,17 @@ public class RaceManager : MonoBehaviour
         float driverBoost = driver != null ? Mathf.InverseLerp(70f, 100f, driver.speed) * 0.2f : 0f;
         float speed = baseSpeed + driverBoost + Random.Range(-speedVariation, speedVariation);
         follower.Configure(waypoints, driver, team, targetLaps, speed);
+        if (driver != null && targetLaps >= 3)
+        {
+            float dnfChance = (100f - driver.reliability) / 100f * dnfChanceMultiplier;
+            if (Random.value < dnfChance)
+            {
+                // Pick a failure lap somewhere between lap 2 and the second-to-last lap.
+                follower.dnfLap = Random.Range(2, targetLaps);
+                Debug.Log(car.name + " will DNF on lap " + follower.dnfLap + " (reliability " + driver.reliability + ")");
+            }
+        }
+
         return follower;
     }
 

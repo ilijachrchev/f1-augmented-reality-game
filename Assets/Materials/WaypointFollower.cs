@@ -17,6 +17,9 @@ public class WaypointFollower : MonoBehaviour
 
 
     public int targetLaps = 5;
+
+    public int dnfLap = -1;
+    public bool DidNotFinish {get; private set; } = false;
     public int CurrentWaypointIndex => currentIndex;
     public float DistanceToCurrentWaypoint => distanceToCurrentWaypoint;
 
@@ -32,6 +35,8 @@ public class WaypointFollower : MonoBehaviour
         speed = carSpeed;
         LapsCompleted = 0;
         currentIndex = 0;
+        DidNotFinish = false;
+        dnfLap = -1;
         isStopped = true;
 
         ApplyTeamColor();
@@ -74,7 +79,12 @@ public class WaypointFollower : MonoBehaviour
                 LapsCompleted++;
                 Debug.Log(gameObject.name + " completed lap " + LapsCompleted);
 
-                if (LapsCompleted >= targetLaps)
+                if (dnfLap >= 0 && LapsCompleted == dnfLap) {
+                    isStopped = true;
+                    DidNotFinish = true;
+                    Debug.Log(gameObject.name + " DNF on lap " + LapsCompleted + " (mechanical failure)");
+                }
+                else if (LapsCompleted >= targetLaps)
                 {
                     isStopped = true;
                     Debug.Log(gameObject.name + " has finished the race");
