@@ -9,7 +9,6 @@ public class RaceHUD : MonoBehaviour
     public TMP_Text statusText;
 
     private float raceTime = 0f;
-    private bool isRacing = false;
 
     void Start()
     {
@@ -24,13 +23,11 @@ public class RaceHUD : MonoBehaviour
 
         if (state == RaceState.Racing)
         {
-            isRacing = true;
             raceTime += Time.deltaTime;
             UpdateRaceTime();
         }
         else if (state == RaceState.Countdown)
         {
-            isRacing = false;
             raceTime = 0f;
             UpdateRaceTime();
         }
