@@ -49,6 +49,7 @@ public class TeamSelectionUI : MonoBehaviour
 
     void OnTeamSelected(TeamData team)
     {
+        AudioManager.Instance?.PlayMenuClick();
         Debug.Log($"Selected team: {team.displayName}");
         GameState.Instance.SelectedTeam = team;
         SceneManager.LoadScene("DriverSelection");

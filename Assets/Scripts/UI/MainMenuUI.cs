@@ -17,6 +17,7 @@ public class MainMenuUI : MonoBehaviour
 
     void OnStartPressed()
     {
+        AudioManager.Instance?.PlayMenuClick();
         Debug.Log("Start button pressed!");
         SceneManager.LoadScene("TeamSelection");
     }
