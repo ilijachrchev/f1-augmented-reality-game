@@ -26,6 +26,30 @@ public class WaypointFollower : MonoBehaviour
     public int LapsCompleted { get; private set; } = 0;
     public bool isStopped = false;
 
+    public float TrackProgress
+    {
+        get
+        {
+            if (waypoints == null || waypoints.Length == 0) return 0f;
+
+            int waypointCount = waypoints.Length;
+            int previousIndex = (currentIndex - 1 + waypointCount) % waypointCount;
+
+            float segmentLength = Vector3.Distance(
+                waypoints[previousIndex].position,
+                waypoints[currentIndex].position
+            );
+
+            float fraction = 0f;
+            if (segmentLength > 0.001f)
+            { 
+                fraction = 1f - (distanceToCurrentWaypoint / segmentLength);
+                fraction = Mathf.Clamp01(fraction);
+            }
+            return (LapsCompleted * waypointCount) + currentIndex + fraction;
+        }
+    }
+
     public void Configure(Transform[] raceWaypoints, DriverData driver, TeamData team, int laps, float carSpeed)
     {
         waypoints = raceWaypoints;
