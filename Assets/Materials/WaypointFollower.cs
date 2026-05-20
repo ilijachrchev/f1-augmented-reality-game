@@ -8,12 +8,21 @@ public class WaypointFollower : MonoBehaviour
     public float speed = 2f;
     public float arriveDistance = 0.1f;
     public float turnSpeed = 5f;
+    public float overtakeLateralOffset = 0.15f;
+    public float overtakeSpeedBoost = 1.25f;
+    public float overtakeMaxDuration = 2.5f;
+    public float overtakeBlendSpeed = 3f;
+    
     public DriverData Driver { get; private set; }
     public TeamData Team { get; private set; }
     public string DriverCode => Driver != null ? Driver.driverId.ToUpperInvariant() : gameObject.name;
 
     private int currentIndex = 0;
     private float distanceToCurrentWaypoint = 0f;
+    private WaypointFollower overtakeTarget;  
+    private float overtakeTimer;              
+    private int overtakeSide;                 
+    private float currentLateralOffset;
 
 
     public int targetLaps = 5;
@@ -62,6 +71,9 @@ public class WaypointFollower : MonoBehaviour
         DidNotFinish = false;
         dnfLap = -1;
         isStopped = true;
+        overtakeTarget = null;
+        overtakeTimer = 0f;
+        currentLateralOffset = 0f;
 
         ApplyTeamColor();
     }
@@ -72,13 +84,47 @@ public class WaypointFollower : MonoBehaviour
         if (isStopped) return;
 
         Transform target = waypoints[currentIndex];
+        float desiredLateralOffset = 0f;
+        float speedMultiplier = 1f;
 
-        Vector3 direction = target.position - transform.position;
-        direction.y = 0f;
-
-        if (direction.sqrMagnitude > 0.001f)
+        if (IsOvertaking)
         {
-            Quaternion targetRotation = Quaternion.LookRotation(direction);
+            overtakeTimer -= Time.deltaTime;
+            bool clearlyPast = overtakeTarget != null
+                && TrackProgress > overtakeTarget.TrackProgress + 0.5f;
+
+            if (overtakeTimer <= desiredLateralOffset || clearlyPast || overtakeTarget == null)
+            {
+                overtakeTarget = null;
+            }
+            else
+            {
+                desiredLateralOffset = overtakeSide * overtakeLateralOffset;
+                speedMultiplier = overtakeSpeedBoost;
+            }
+        }
+
+        currentLateralOffset = Mathf.Lerp(
+            currentLateralOffset,
+            desiredLateralOffset,
+            overtakeBlendSpeed * Time.deltaTime
+        );
+
+        Vector3 directionToTarget = target.position - transform.position;
+        directionToTarget.y = 0f;
+
+        Vector3 lateralAxis = Vector3.right;
+        if (directionToTarget.sqrMagnitude > 0.001f)
+        {
+            lateralAxis = Vector3.Cross(Vector3.up, directionToTarget.normalized);
+        }
+        Vector3 aimPoint = target.position + lateralAxis * currentLateralOffset;
+
+        Vector3 directionToAim = aimPoint - transform.position;
+        directionToAim.y = 0f;
+        if (directionToAim.sqrMagnitude > 0.001f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(directionToAim);
             transform.rotation = Quaternion.Slerp(
                 transform.rotation,
                 targetRotation,
@@ -86,14 +132,15 @@ public class WaypointFollower : MonoBehaviour
             );
         }
 
-        // move from cur pos to the target
         transform.position = Vector3.MoveTowards(
             transform.position,
-            target.position,
-            speed * Time.deltaTime
+            aimPoint,
+            speed * speedMultiplier * Time.deltaTime
         );
 
         distanceToCurrentWaypoint = Vector3.Distance(transform.position, target.position);
+
+
         if (distanceToCurrentWaypoint < arriveDistance)
         {
             int nextIndex = (currentIndex + 1) % waypoints.Length;
@@ -135,4 +182,17 @@ public class WaypointFollower : MonoBehaviour
             renderer.material.color = teamColor;
         }
     }
+
+    public void BeginOvertake(WaypointFollower target)
+    {
+        if (target == null || target == this) return;
+        if (IsOvertaking) return;
+
+
+        overtakeTarget = target;
+        overtakeTimer = overtakeMaxDuration;
+        overtakeSide = Random.value < 0.5f ? -1 : 1;
+    }
+
+    public bool IsOvertaking => overtakeTarget != null;
 }
