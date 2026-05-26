@@ -5,21 +5,27 @@ public static class ARProceduralTrackFactory
 {
     private const int ControlPointCount = 10;
     private const int WaypointCount = 48;
-    private const float MinRadius = 0.16f;
-    private const float MaxRadius = 0.29f;
-    private const float RoadWidth = 0.055f;
+    private const float DefaultTrackDiameter = 0.85f;
+    private const float MinTrackDiameter = 0.55f;
+    private const float MaxTrackDiameter = 1.2f;
+    private const float RoadWidthRatio = 0.09f;
 
-    public static TrackData Create(Pose pose)
+    public static TrackData Create(Pose pose, float requestedDiameter = DefaultTrackDiameter)
     {
+        float trackDiameter = Mathf.Clamp(requestedDiameter, MinTrackDiameter, MaxTrackDiameter);
+        float minRadius = trackDiameter * 0.23f;
+        float maxRadius = trackDiameter * 0.42f;
+        float roadWidth = trackDiameter * RoadWidthRatio;
+
         var root = new GameObject("Generated AR Track");
         root.transform.SetPositionAndRotation(pose.position, pose.rotation);
 
-        var localControlPoints = GenerateControlPoints();
+        var localControlPoints = GenerateControlPoints(minRadius, maxRadius);
         var localWaypoints = SampleClosedLoop(localControlPoints, WaypointCount);
 
-        CreateBase(root.transform);
-        CreateRoadSegments(root.transform, localWaypoints);
-        CreateStartFinishLine(root.transform, localWaypoints);
+        CreateBase(root.transform, trackDiameter);
+        CreateRoadMesh(root.transform, localWaypoints, roadWidth);
+        CreateStartFinishLine(root.transform, localWaypoints, roadWidth);
 
         Transform[] waypointTransforms = CreateWaypointTransforms(root.transform, localWaypoints);
         var worldWaypoints = new List<Vector3>(waypointTransforms.Length);
@@ -39,14 +45,16 @@ public static class ARProceduralTrackFactory
         var generatedTrack = root.AddComponent<ARGeneratedTrack>();
         generatedTrack.TrackData = trackData;
         generatedTrack.Waypoints = waypointTransforms;
+        generatedTrack.RoadWidth = roadWidth;
 
         Debug.Log("Generated AR track with " + worldWaypoints.Count
-            + " waypoints, length " + trackData.trackLength.ToString("0.00") + "m.");
+            + " waypoints, diameter " + trackDiameter.ToString("0.00")
+            + "m, length " + trackData.trackLength.ToString("0.00") + "m.");
 
         return trackData;
     }
 
-    private static List<Vector3> GenerateControlPoints()
+    private static List<Vector3> GenerateControlPoints(float minRadius, float maxRadius)
     {
         var points = new List<Vector3>(ControlPointCount);
         float angleStep = Mathf.PI * 2f / ControlPointCount;
@@ -54,7 +62,7 @@ public static class ARProceduralTrackFactory
         for (int i = 0; i < ControlPointCount; i++)
         {
             float angle = i * angleStep + Random.Range(-angleStep * 0.25f, angleStep * 0.25f);
-            float radius = Random.Range(MinRadius, MaxRadius);
+            float radius = Random.Range(minRadius, maxRadius);
             points.Add(new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius));
         }
 
@@ -96,38 +104,78 @@ public static class ARProceduralTrackFactory
             + (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
     }
 
-    private static void CreateBase(Transform root)
+    private static void CreateBase(Transform root, float trackDiameter)
     {
         var basePlate = GameObject.CreatePrimitive(PrimitiveType.Cube);
         basePlate.name = "Generated Grass Base";
         basePlate.transform.SetParent(root, false);
         basePlate.transform.localPosition = new Vector3(0f, -0.006f, 0f);
-        basePlate.transform.localScale = new Vector3(0.72f, 0.012f, 0.72f);
+        float baseSize = trackDiameter * 1.1f;
+        basePlate.transform.localScale = new Vector3(baseSize, 0.012f, baseSize);
         basePlate.GetComponent<Renderer>().material.color = new Color(0.05f, 0.32f, 0.12f);
     }
 
-    private static void CreateRoadSegments(Transform root, List<Vector3> waypoints)
+    private static void CreateRoadMesh(Transform root, List<Vector3> waypoints, float roadWidth)
     {
-        var roadParent = new GameObject("Road Segments");
-        roadParent.transform.SetParent(root, false);
+        var roadObject = new GameObject("Road Mesh");
+        roadObject.transform.SetParent(root, false);
 
-        for (int i = 0; i < waypoints.Count; i++)
+        int count = waypoints.Count;
+        var vertices = new Vector3[count * 2];
+        var triangles = new int[count * 6];
+        var uvs = new Vector2[count * 2];
+
+        for (int i = 0; i < count; i++)
         {
-            Vector3 a = waypoints[i];
-            Vector3 b = waypoints[(i + 1) % waypoints.Count];
-            Vector3 delta = b - a;
+            Vector3 previous = waypoints[(i - 1 + count) % count];
+            Vector3 current = waypoints[i];
+            Vector3 next = waypoints[(i + 1) % count];
+            Vector3 tangent = (next - previous).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, tangent).normalized;
 
-            var road = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            road.name = "Road Segment " + i;
-            road.transform.SetParent(roadParent.transform, false);
-            road.transform.localPosition = (a + b) * 0.5f + Vector3.up * 0.004f;
-            road.transform.localRotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
-            road.transform.localScale = new Vector3(RoadWidth, 0.008f, delta.magnitude + 0.01f);
-            road.GetComponent<Renderer>().material.color = new Color(0.035f, 0.035f, 0.04f);
+            vertices[i * 2] = current - side * (roadWidth * 0.5f) + Vector3.up * 0.004f;
+            vertices[i * 2 + 1] = current + side * (roadWidth * 0.5f) + Vector3.up * 0.004f;
+            uvs[i * 2] = new Vector2(0f, i / (float)count);
+            uvs[i * 2 + 1] = new Vector2(1f, i / (float)count);
+
+            int nextIndex = (i + 1) % count;
+            int triangleIndex = i * 6;
+            triangles[triangleIndex] = i * 2;
+            triangles[triangleIndex + 1] = nextIndex * 2;
+            triangles[triangleIndex + 2] = i * 2 + 1;
+            triangles[triangleIndex + 3] = i * 2 + 1;
+            triangles[triangleIndex + 4] = nextIndex * 2;
+            triangles[triangleIndex + 5] = nextIndex * 2 + 1;
         }
+
+        var mesh = new Mesh
+        {
+            name = "Generated AR Road Mesh",
+            vertices = vertices,
+            triangles = triangles,
+            uv = uvs
+        };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+
+        roadObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+        roadObject.AddComponent<MeshRenderer>().sharedMaterial = CreateRoadMaterial();
     }
 
-    private static void CreateStartFinishLine(Transform root, List<Vector3> waypoints)
+    private static Material CreateRoadMaterial()
+    {
+        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null)
+        {
+            shader = Shader.Find("Standard");
+        }
+
+        var material = new Material(shader);
+        material.color = new Color(0.035f, 0.035f, 0.04f);
+        return material;
+    }
+
+    private static void CreateStartFinishLine(Transform root, List<Vector3> waypoints, float roadWidth)
     {
         Vector3 start = waypoints[0];
         Vector3 next = waypoints[1];
@@ -139,7 +187,7 @@ public static class ARProceduralTrackFactory
         startLine.transform.SetParent(root, false);
         startLine.transform.localPosition = start + Vector3.up * 0.011f;
         startLine.transform.localRotation = Quaternion.LookRotation(acrossTrack, Vector3.up);
-        startLine.transform.localScale = new Vector3(0.01f, 0.006f, RoadWidth * 1.15f);
+        startLine.transform.localScale = new Vector3(0.01f, 0.006f, roadWidth * 1.15f);
         startLine.GetComponent<Renderer>().material.color = Color.white;
     }
 

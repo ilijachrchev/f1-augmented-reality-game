@@ -4,6 +4,7 @@ public class ARGeneratedTrack : MonoBehaviour
 {
     public TrackData TrackData;
     public Transform[] Waypoints;
+    public float RoadWidth;
 
     private void OnDrawGizmos()
     {

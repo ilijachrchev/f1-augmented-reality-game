@@ -14,6 +14,7 @@ public class ARPlacementController : MonoBehaviour
     [SerializeField] private UnityEngine.UI.Text instructionLabel;
 
     private GameObject placedTrack;
+    private float lastPlacementDiameter = 0.85f;
 
     public void Configure(
         ARRaycastManager arRaycastManager,
@@ -92,7 +93,9 @@ public class ARPlacementController : MonoBehaviour
     {
         if (raycastManager.Raycast(tapPosition, Hits, TrackableType.PlaneWithinPolygon))
         {
-            placementPose = Hits[0].pose;
+            ARRaycastHit hit = Hits[0];
+            placementPose = hit.pose;
+            lastPlacementDiameter = EstimateTrackDiameter(hit);
             return true;
         }
 
@@ -112,6 +115,7 @@ public class ARPlacementController : MonoBehaviour
                 placementPose = new Pose(
                     hit.point,
                     Quaternion.LookRotation(cameraForward, hit.normal));
+                lastPlacementDiameter = 0.85f;
                 return true;
             }
         }
@@ -138,7 +142,7 @@ public class ARPlacementController : MonoBehaviour
         }
         else
         {
-            trackData = ARProceduralTrackFactory.Create(pose);
+            trackData = ARProceduralTrackFactory.Create(pose, lastPlacementDiameter);
             placedTrack = trackData.trackRoot.gameObject;
         }
 
@@ -150,6 +154,23 @@ public class ARPlacementController : MonoBehaviour
 
         HideDetectedPlanes();
         SetInstruction("Track placed with " + trackData.waypoints.Count + " waypoints.");
+    }
+
+    private float EstimateTrackDiameter(ARRaycastHit hit)
+    {
+        if (planeManager == null)
+        {
+            return lastPlacementDiameter;
+        }
+
+        ARPlane plane = planeManager.GetPlane(hit.trackableId);
+        if (plane == null)
+        {
+            return lastPlacementDiameter;
+        }
+
+        float availableDiameter = Mathf.Min(plane.size.x, plane.size.y) * 0.75f;
+        return Mathf.Clamp(availableDiameter, 0.55f, 1.2f);
     }
 
     private static void EnsureGameState()
