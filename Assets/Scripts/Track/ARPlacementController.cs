@@ -123,15 +123,44 @@ public class ARPlacementController : MonoBehaviour
 
     private void PlaceTrack(Pose pose)
     {
-        placedTrack = placeholderTrackPrefab != null
-            ? Instantiate(placeholderTrackPrefab, pose.position, pose.rotation)
-            : ARPlaceholderTrackFactory.Create();
+        TrackData trackData;
+        if (placeholderTrackPrefab != null)
+        {
+            placedTrack = Instantiate(placeholderTrackPrefab, pose.position, pose.rotation);
+            placedTrack.name = "Placed Track Prefab";
+            trackData = new TrackData
+            {
+                waypoints = new List<Vector3>(),
+                trackLength = 0f,
+                startLine = pose.position,
+                trackRoot = placedTrack.transform
+            };
+        }
+        else
+        {
+            trackData = ARProceduralTrackFactory.Create(pose);
+            placedTrack = trackData.trackRoot.gameObject;
+        }
 
-        placedTrack.transform.SetPositionAndRotation(pose.position, pose.rotation);
-        placedTrack.name = "Placed Placeholder Track";
+        EnsureGameState();
+        if (GameState.Instance != null)
+        {
+            GameState.Instance.PlacedTrack = trackData;
+        }
 
         HideDetectedPlanes();
-        SetInstruction("Track placed.");
+        SetInstruction("Track placed with " + trackData.waypoints.Count + " waypoints.");
+    }
+
+    private static void EnsureGameState()
+    {
+        if (GameState.Instance != null)
+        {
+            return;
+        }
+
+        var stateObject = new GameObject("GameState");
+        stateObject.AddComponent<GameState>();
     }
 
     private void HideDetectedPlanes()
