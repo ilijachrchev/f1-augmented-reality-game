@@ -4,11 +4,11 @@ using UnityEngine;
 public static class ARProceduralTrackFactory
 {
     private const int ControlPointCount = 10;
-    private const int WaypointCount = 48;
+    private const int WaypointCount = 96;
     private const float DefaultTrackDiameter = 0.85f;
     private const float MinTrackDiameter = 0.55f;
     private const float MaxTrackDiameter = 1.2f;
-    private const float RoadWidthRatio = 0.09f;
+    private const float RoadWidthRatio = 0.12f;
 
     public static TrackData Create(Pose pose, float requestedDiameter = DefaultTrackDiameter)
     {
