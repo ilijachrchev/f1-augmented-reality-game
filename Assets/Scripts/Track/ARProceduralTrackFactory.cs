@@ -25,6 +25,8 @@ public static class ARProceduralTrackFactory
 
         CreateBase(root.transform, trackDiameter);
         CreateRoadMesh(root.transform, localWaypoints, roadWidth);
+        CreateCurbs(root.transform, localWaypoints, roadWidth);
+        CreateBarrierRails(root.transform, localWaypoints, roadWidth);
         CreateStartFinishLine(root.transform, localWaypoints, roadWidth);
 
         Transform[] waypointTransforms = CreateWaypointTransforms(root.transform, localWaypoints);
@@ -172,6 +174,158 @@ public static class ARProceduralTrackFactory
 
         var material = new Material(shader);
         material.color = new Color(0.035f, 0.035f, 0.04f);
+        return material;
+    }
+
+    private static void CreateCurbs(Transform root, List<Vector3> waypoints, float roadWidth)
+    {
+        float curbWidth = roadWidth * 0.14f;
+        float innerOffset = roadWidth * 0.5f;
+        float outerOffset = innerOffset + curbWidth;
+
+        CreateAlternatingStripMesh(
+            root,
+            waypoints,
+            "Outer Curbs",
+            innerOffset,
+            outerOffset,
+            0.009f,
+            CreateColorMaterial(new Color(0.85f, 0.05f, 0.04f)),
+            CreateColorMaterial(Color.white));
+
+        CreateAlternatingStripMesh(
+            root,
+            waypoints,
+            "Inner Curbs",
+            -outerOffset,
+            -innerOffset,
+            0.009f,
+            CreateColorMaterial(Color.white),
+            CreateColorMaterial(new Color(0.85f, 0.05f, 0.04f)));
+    }
+
+    private static void CreateBarrierRails(Transform root, List<Vector3> waypoints, float roadWidth)
+    {
+        float curbWidth = roadWidth * 0.14f;
+        float barrierGap = roadWidth * 0.1f;
+        float barrierWidth = roadWidth * 0.08f;
+        float innerOffset = roadWidth * 0.5f + curbWidth + barrierGap;
+        float outerOffset = innerOffset + barrierWidth;
+
+        Material barrierMaterial = CreateColorMaterial(new Color(0.72f, 0.74f, 0.76f));
+        CreateStripMesh(root, waypoints, "Outer Barrier Rail", innerOffset, outerOffset, 0.025f, barrierMaterial);
+        CreateStripMesh(root, waypoints, "Inner Barrier Rail", -outerOffset, -innerOffset, 0.025f, barrierMaterial);
+    }
+
+    private static void CreateStripMesh(
+        Transform root,
+        List<Vector3> waypoints,
+        string objectName,
+        float leftOffset,
+        float rightOffset,
+        float height,
+        Material material)
+    {
+        Mesh mesh = BuildStripMesh(waypoints, leftOffset, rightOffset, height, out _);
+        var meshObject = new GameObject(objectName);
+        meshObject.transform.SetParent(root, false);
+        meshObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+        meshObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+    }
+
+    private static void CreateAlternatingStripMesh(
+        Transform root,
+        List<Vector3> waypoints,
+        string objectName,
+        float leftOffset,
+        float rightOffset,
+        float height,
+        Material firstMaterial,
+        Material secondMaterial)
+    {
+        Mesh mesh = BuildStripMesh(waypoints, leftOffset, rightOffset, height, out int[] segmentStarts);
+        var firstTriangles = new List<int>();
+        var secondTriangles = new List<int>();
+
+        for (int i = 0; i < segmentStarts.Length; i++)
+        {
+            List<int> target = i % 2 == 0 ? firstTriangles : secondTriangles;
+            int start = segmentStarts[i];
+            for (int t = 0; t < 6; t++)
+            {
+                target.Add(mesh.triangles[start + t]);
+            }
+        }
+
+        mesh.subMeshCount = 2;
+        mesh.SetTriangles(firstTriangles, 0);
+        mesh.SetTriangles(secondTriangles, 1);
+
+        var meshObject = new GameObject(objectName);
+        meshObject.transform.SetParent(root, false);
+        meshObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+        meshObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { firstMaterial, secondMaterial };
+    }
+
+    private static Mesh BuildStripMesh(
+        List<Vector3> waypoints,
+        float leftOffset,
+        float rightOffset,
+        float height,
+        out int[] segmentStarts)
+    {
+        int count = waypoints.Count;
+        var vertices = new Vector3[count * 2];
+        var triangles = new int[count * 6];
+        var uvs = new Vector2[count * 2];
+        segmentStarts = new int[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 previous = waypoints[(i - 1 + count) % count];
+            Vector3 current = waypoints[i];
+            Vector3 next = waypoints[(i + 1) % count];
+            Vector3 tangent = (next - previous).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, tangent).normalized;
+
+            vertices[i * 2] = current + side * leftOffset + Vector3.up * height;
+            vertices[i * 2 + 1] = current + side * rightOffset + Vector3.up * height;
+            uvs[i * 2] = new Vector2(0f, i / (float)count);
+            uvs[i * 2 + 1] = new Vector2(1f, i / (float)count);
+
+            int nextIndex = (i + 1) % count;
+            int triangleIndex = i * 6;
+            segmentStarts[i] = triangleIndex;
+            triangles[triangleIndex] = i * 2;
+            triangles[triangleIndex + 1] = nextIndex * 2;
+            triangles[triangleIndex + 2] = i * 2 + 1;
+            triangles[triangleIndex + 3] = i * 2 + 1;
+            triangles[triangleIndex + 4] = nextIndex * 2;
+            triangles[triangleIndex + 5] = nextIndex * 2 + 1;
+        }
+
+        var mesh = new Mesh
+        {
+            name = "Generated " + count + " Point Strip Mesh",
+            vertices = vertices,
+            triangles = triangles,
+            uv = uvs
+        };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private static Material CreateColorMaterial(Color color)
+    {
+        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null)
+        {
+            shader = Shader.Find("Standard");
+        }
+
+        var material = new Material(shader);
+        material.color = color;
         return material;
     }
 
