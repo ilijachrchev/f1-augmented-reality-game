@@ -71,7 +71,7 @@ public class DriverSelectionUI : MonoBehaviour
             Debug.LogError("Cannot start race because no driver was selected.");
             return;
         }
-
+        AudioManager.Instance?.PlayMenuClick();
         Debug.Log($"Selected driver: {driver.fullName}");
         GameState.Instance.SelectedDriver = driver;
         SceneManager.LoadScene("RaceScene");
