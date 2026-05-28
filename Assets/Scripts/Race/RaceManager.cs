@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class RaceManager : MonoBehaviour
 {
@@ -11,6 +12,7 @@ public class RaceManager : MonoBehaviour
     public int targetLaps = 5;
     public int carCount = 8;
     public float countdownDuration = 3f;
+    public Vector3 primitiveCarScale = new(0.018f, 0.012f, 0.038f);
     public RaceHUD raceHUD;
 
     public RaceState State { get; private set; } = RaceState.PreRace;
@@ -19,6 +21,7 @@ public class RaceManager : MonoBehaviour
     private readonly List<WaypointFollower> cars = new();
     private bool resultsLogged = false;
     private int lastWholeSecondLogged = -1;
+    private bool racePrepared = false;
     private GameObject generatedRoot;
 
     public float dnfChanceMultiplier = 0.4f;
@@ -28,11 +31,18 @@ public class RaceManager : MonoBehaviour
         DataLoader.EnsureLoaded();
         EnsureGameState();
         EnsureSceneReferences();
-        PrepareRace();
+        TryPrepareRace();
     }
 
     private void Update()
     {
+        if (!racePrepared)
+        {
+            TryPrepareRace();
+            UpdateHud();
+            return;
+        }
+
         switch (State)
         {
             case RaceState.Countdown:
@@ -63,11 +73,171 @@ public class RaceManager : MonoBehaviour
         {
             raceHUD = FindFirstObjectByType<RaceHUD>();
         }
+    }
+
+    private bool TryPrepareRace()
+    {
+        if (racePrepared)
+        {
+            return true;
+        }
+
+        if (TryUsePlacedTrack())
+        {
+            PrepareRace();
+            return true;
+        }
 
         if (waypoints == null || waypoints.Length == 0 || startSlots == null || startSlots.Length < carCount)
         {
+            if (ShouldWaitForPlacedTrack())
+            {
+                SetState(RaceState.PreRace);
+                return false;
+            }
+
             GenerateEditorRaceLayout();
         }
+
+        PrepareRace();
+        return true;
+    }
+
+    private bool ShouldWaitForPlacedTrack()
+    {
+        return SceneManager.GetActiveScene().name == "RaceScene";
+    }
+
+    private bool TryUsePlacedTrack()
+    {
+        TrackData placedTrack = GameState.Instance != null ? GameState.Instance.PlacedTrack : null;
+        if (placedTrack == null || placedTrack.trackRoot == null)
+        {
+            return false;
+        }
+
+        Vector3[] placedWaypointPositions = GetPlacedTrackWaypointPositions(placedTrack);
+        if (placedWaypointPositions == null || placedWaypointPositions.Length < 2)
+        {
+            return false;
+        }
+
+        float roadWidth = GetPlacedTrackRoadWidth(placedTrack.trackRoot);
+        float pathHeightOffset = GetRacePathHeightOffset();
+        waypoints = CreateElevatedRaceWaypoints(placedTrack.trackRoot, placedWaypointPositions, pathHeightOffset);
+        startSlots = CreateStartSlotsFromWaypoints(placedTrack.trackRoot, waypoints, roadWidth, pathHeightOffset);
+        Debug.Log("RaceManager using AR placed track with " + waypoints.Length + " waypoints.");
+        return true;
+    }
+
+    private float GetPlacedTrackRoadWidth(Transform trackRoot)
+    {
+        var generatedTrack = trackRoot.GetComponent<ARGeneratedTrack>();
+        if (generatedTrack != null && generatedTrack.RoadWidth > 0f)
+        {
+            return generatedTrack.RoadWidth;
+        }
+
+        return 0.075f;
+    }
+
+    private float GetRacePathHeightOffset()
+    {
+        return primitiveCarScale.y + 0.012f;
+    }
+
+    private Vector3[] GetPlacedTrackWaypointPositions(TrackData placedTrack)
+    {
+        var generatedTrack = placedTrack.trackRoot.GetComponent<ARGeneratedTrack>();
+        if (generatedTrack != null && generatedTrack.Waypoints != null && generatedTrack.Waypoints.Length > 0)
+        {
+            var positions = new Vector3[generatedTrack.Waypoints.Length];
+            for (int i = 0; i < generatedTrack.Waypoints.Length; i++)
+            {
+                positions[i] = generatedTrack.Waypoints[i].position;
+            }
+
+            return positions;
+        }
+
+        if (placedTrack.waypoints == null || placedTrack.waypoints.Count == 0)
+        {
+            return null;
+        }
+
+        return placedTrack.waypoints.ToArray();
+    }
+
+    private Transform[] CreateElevatedRaceWaypoints(
+        Transform trackRoot,
+        Vector3[] waypointPositions,
+        float heightOffset)
+    {
+        Transform existingWaypoints = trackRoot.Find("Race Waypoints");
+        if (existingWaypoints != null)
+        {
+            Destroy(existingWaypoints.gameObject);
+        }
+
+        var waypointParent = new GameObject("Race Waypoints");
+        waypointParent.transform.SetParent(trackRoot, true);
+
+        var placedWaypoints = new Transform[waypointPositions.Length];
+        for (int i = 0; i < waypointPositions.Length; i++)
+        {
+            var waypoint = new GameObject("Race_WP_" + i.ToString("00")).transform;
+            waypoint.SetParent(waypointParent.transform, true);
+            waypoint.position = waypointPositions[i] + Vector3.up * heightOffset;
+            placedWaypoints[i] = waypoint;
+        }
+
+        return placedWaypoints;
+    }
+
+    private Transform[] CreateStartSlotsFromWaypoints(
+        Transform trackRoot,
+        Transform[] trackWaypoints,
+        float roadWidth,
+        float heightOffset)
+    {
+        Transform existingGrid = trackRoot.Find("Race Start Grid");
+        if (existingGrid != null)
+        {
+            Destroy(existingGrid.gameObject);
+        }
+
+        var gridParent = new GameObject("Race Start Grid");
+        gridParent.transform.SetParent(trackRoot, true);
+
+        var slots = new Transform[carCount];
+        Vector3 start = trackWaypoints[0].position;
+        Vector3 next = trackWaypoints[1].position;
+        Vector3 forward = Vector3.ProjectOnPlane(next - start, Vector3.up).normalized;
+        if (forward.sqrMagnitude < 0.001f)
+        {
+            forward = trackRoot.forward;
+        }
+
+        Vector3 lateral = Vector3.Cross(Vector3.up, forward).normalized;
+        float laneOffset = roadWidth * 0.22f;
+        float rowSpacing = primitiveCarScale.z * 0.85f;
+        float gridBackOffset = primitiveCarScale.z * 0.9f;
+
+        for (int i = 0; i < carCount; i++)
+        {
+            int row = i / 2;
+            int column = i % 2;
+            var slot = new GameObject("Slot_" + i).transform;
+            slot.SetParent(gridParent.transform, true);
+            slot.position = start
+                - forward * (gridBackOffset + row * rowSpacing)
+                + lateral * (column == 0 ? -laneOffset : laneOffset)
+                + Vector3.up * heightOffset;
+            slot.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            slots[i] = slot;
+        }
+
+        return slots;
     }
 
     private void GenerateEditorRaceLayout()
@@ -159,6 +329,7 @@ public class RaceManager : MonoBehaviour
 
     private void PrepareRace()
     {
+        racePrepared = true;
         cars.Clear();
         resultsLogged = false;
 
@@ -216,7 +387,7 @@ public class RaceManager : MonoBehaviour
     {
         var car = GameObject.CreatePrimitive(PrimitiveType.Cube);
         car.transform.SetPositionAndRotation(position, rotation);
-        car.transform.localScale = new Vector3(0.09f, 0.05f, 0.18f);
+        car.transform.localScale = primitiveCarScale;
         return car;
     }
 
