@@ -39,7 +39,7 @@ public class RaceManager : MonoBehaviour
         if (!racePrepared)
         {
             TryPrepareRace();
-            UpdateHud();
+            UpdatePlacementHud();
             return;
         }
 
@@ -73,6 +73,17 @@ public class RaceManager : MonoBehaviour
         {
             raceHUD = FindFirstObjectByType<RaceHUD>();
         }
+
+        var markerManager = FindFirstObjectByType<RaceCarMarkerManager>();
+        if (markerManager == null)
+        {
+            markerManager = gameObject.AddComponent<RaceCarMarkerManager>();
+        }
+
+        if (markerManager.raceManager == null)
+        {
+            markerManager.raceManager = this;
+        }
     }
 
     private bool TryPrepareRace()
@@ -88,14 +99,14 @@ public class RaceManager : MonoBehaviour
             return true;
         }
 
+        if (ShouldWaitForPlacedTrack())
+        {
+            SetState(RaceState.PreRace);
+            return false;
+        }
+
         if (waypoints == null || waypoints.Length == 0 || startSlots == null || startSlots.Length < carCount)
         {
-            if (ShouldWaitForPlacedTrack())
-            {
-                SetState(RaceState.PreRace);
-                return false;
-            }
-
             GenerateEditorRaceLayout();
         }
 
@@ -359,6 +370,7 @@ public class RaceManager : MonoBehaviour
         DriverData driver = GetDriverForGridPosition(index);
         TeamData team = GetTeamForDriver(driver);
         car.name = driver != null ? "Car_" + driver.driverId.ToUpperInvariant() : "Car_" + index;
+        ApplyCarMaterial(car, team, index);
 
         var follower = car.GetComponent<WaypointFollower>();
         if (follower == null)
@@ -389,6 +401,73 @@ public class RaceManager : MonoBehaviour
         car.transform.SetPositionAndRotation(position, rotation);
         car.transform.localScale = primitiveCarScale;
         return car;
+    }
+
+    private static void ApplyCarMaterial(GameObject car, TeamData team, int index)
+    {
+        if (car == null)
+        {
+            return;
+        }
+
+        Color carColor = GetTeamColor(team, index);
+        foreach (Renderer renderer in car.GetComponentsInChildren<Renderer>())
+        {
+            renderer.sharedMaterial = CreateRuntimeColorMaterial(carColor);
+        }
+    }
+
+    private static Color GetTeamColor(TeamData team, int index)
+    {
+        if (team != null
+            && !string.IsNullOrWhiteSpace(team.colorHex)
+            && ColorUtility.TryParseHtmlString(team.colorHex, out Color teamColor))
+        {
+            return teamColor;
+        }
+
+        Color[] fallbackColors =
+        {
+            new(0.9f, 0.05f, 0.05f),
+            new(0.1f, 0.35f, 1f),
+            new(1f, 0.75f, 0.05f),
+            new(0.05f, 0.85f, 0.35f)
+        };
+
+        return fallbackColors[Mathf.Abs(index) % fallbackColors.Length];
+    }
+
+    private static Material CreateRuntimeColorMaterial(Color color)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null)
+        {
+            shader = Shader.Find("Unlit/Color");
+        }
+
+        if (shader == null)
+        {
+            shader = Shader.Find("Sprites/Default");
+        }
+
+        if (shader == null)
+        {
+            shader = Shader.Find("Standard");
+        }
+
+        var material = new Material(shader);
+        if (material.HasProperty("_BaseColor"))
+        {
+            material.SetColor("_BaseColor", color);
+        }
+
+        if (material.HasProperty("_Color"))
+        {
+            material.SetColor("_Color", color);
+        }
+
+        material.color = color;
+        return material;
     }
 
     private DriverData GetDriverForGridPosition(int index)
@@ -473,6 +552,7 @@ public class RaceManager : MonoBehaviour
         if (leader != null && leader.LapsCompleted >= targetLaps)
         {
             StopAllCars();
+            leader.transform.position = waypoints[0].position;
             LogFinalStandings();
             resultsLogged = true;
             SetState(RaceState.Finished);
@@ -492,17 +572,12 @@ public class RaceManager : MonoBehaviour
         List<WaypointFollower> sorted = new(cars);
         sorted.Sort((a, b) =>
         {
-            if (a.LapsCompleted != b.LapsCompleted)
+            if (a.DidNotFinish != b.DidNotFinish)
             {
-                return b.LapsCompleted.CompareTo(a.LapsCompleted);
+                return a.DidNotFinish.CompareTo(b.DidNotFinish);
             }
 
-            if (a.CurrentWaypointIndex != b.CurrentWaypointIndex)
-            {
-                return b.CurrentWaypointIndex.CompareTo(a.CurrentWaypointIndex);
-            }
-
-            return a.DistanceToCurrentWaypoint.CompareTo(b.DistanceToCurrentWaypoint);
+            return b.TrackProgress.CompareTo(a.TrackProgress);
         });
         return sorted;
     }
@@ -526,6 +601,16 @@ public class RaceManager : MonoBehaviour
         raceHUD.SetLeader(leader != null ? leader.DriverCode : "---");
         raceHUD.SetCountdown(State == RaceState.Countdown ? CountdownRemaining : -1f);
         raceHUD.SetResults(State == RaceState.Finished ? BuildResultsText() : string.Empty);
+    }
+
+    private void UpdatePlacementHud()
+    {
+        if (raceHUD == null)
+        {
+            return;
+        }
+
+        raceHUD.SetPlacementInfo();
     }
 
     private string BuildResultsText()

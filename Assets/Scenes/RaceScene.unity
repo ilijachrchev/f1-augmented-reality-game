@@ -1169,10 +1169,10 @@ MonoBehaviour:
   carPrefab: {fileID: 0}
   startSlots: []
   waypoints: []
-  baseSpeed: 0.55
+  baseSpeed: 0.2
   speedVariation: 0.12
   targetLaps: 5
-  carCount: 20
+  carCount: 8
   countdownDuration: 3
   primitiveCarScale: {x: 0.018, y: 0.012, z: 0.038}
   raceHUD: {fileID: 832000488}

@@ -2,12 +2,15 @@ using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
 public static class ARSceneBootstrap
 {
+    private static int s_LastResetSceneHandle = -1;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void RegisterSceneLoadedHook()
     {
@@ -23,11 +26,7 @@ public static class ARSceneBootstrap
             return;
         }
 
-        if (Object.FindFirstObjectByType<ARPlacementController>() != null
-            && Object.FindFirstObjectByType<RaceManager>() != null)
-        {
-            return;
-        }
+        ResetRacePlacementState(SceneManager.GetActiveScene());
 
         var session = Object.FindFirstObjectByType<ARSession>();
         if (session == null)
@@ -52,8 +51,9 @@ public static class ARSceneBootstrap
         {
             planeManager = origin.gameObject.AddComponent<ARPlaneManager>();
         }
-        planeManager.requestedDetectionMode = PlaneDetectionMode.Horizontal;
-        planeManager.planePrefab = CreatePlaneVisualizationPrefab();
+        planeManager.requestedDetectionMode = PlaneDetectionMode.None;
+        planeManager.planePrefab = null;
+        planeManager.enabled = false;
 
         var raycastManager = origin.GetComponent<ARRaycastManager>();
         if (raycastManager == null)
@@ -78,6 +78,7 @@ public static class ARSceneBootstrap
             planeManager,
             null,
             instructionLabel);
+        CreateManualPlacementButton(placementController, instructionLabel);
 
         EnsureRaceManager();
     }
@@ -99,6 +100,28 @@ public static class ARSceneBootstrap
 
         var raceObject = new GameObject("RaceManager");
         raceObject.AddComponent<RaceManager>();
+    }
+
+    private static void ResetRacePlacementState(Scene scene)
+    {
+        if (s_LastResetSceneHandle == scene.handle)
+        {
+            return;
+        }
+
+        s_LastResetSceneHandle = scene.handle;
+
+        if (GameState.Instance == null)
+        {
+            return;
+        }
+
+        if (GameState.Instance.CurrentRaceState != RaceState.PreRace)
+        {
+            GameState.Instance.CurrentRaceState = RaceState.PreRace;
+        }
+
+        GameState.Instance.PlacedTrack = null;
     }
 
     private static XROrigin CreateXROrigin()
@@ -130,6 +153,10 @@ public static class ARSceneBootstrap
         {
             camera.gameObject.AddComponent<ARCameraManager>();
         }
+
+        var cameraData = camera.GetUniversalAdditionalCameraData();
+        cameraData.renderType = CameraRenderType.Base;
+        cameraData.SetRenderer(0);
 
         var cameraBackground = camera.GetComponent<ARCameraBackground>();
         if (cameraBackground == null)
@@ -229,6 +256,13 @@ public static class ARSceneBootstrap
 
     private static UnityEngine.UI.Text CreateInstructionLabel()
     {
+        var existingTextObject = GameObject.Find("Instruction Text");
+        if (existingTextObject != null
+            && existingTextObject.TryGetComponent(out UnityEngine.UI.Text existingLabel))
+        {
+            return existingLabel;
+        }
+
         var canvasObject = new GameObject("AR Instruction Canvas");
         var canvas = canvasObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -258,6 +292,58 @@ public static class ARSceneBootstrap
         rectTransform.offsetMax = Vector2.zero;
 
         return label;
+    }
+
+    private static void CreateManualPlacementButton(
+        ARPlacementController placementController,
+        UnityEngine.UI.Text instructionLabel)
+    {
+        if (placementController == null || GameObject.Find("Manual Track Placement Button") != null)
+        {
+            return;
+        }
+
+        Canvas canvas = instructionLabel != null
+            ? instructionLabel.GetComponentInParent<Canvas>()
+            : Object.FindFirstObjectByType<Canvas>();
+        if (canvas == null)
+        {
+            return;
+        }
+
+        var buttonObject = new GameObject("Manual Track Placement Button");
+        buttonObject.transform.SetParent(canvas.transform, false);
+
+        var image = buttonObject.AddComponent<UnityEngine.UI.Image>();
+        image.color = new Color(0.02f, 0.02f, 0.025f, 0.82f);
+
+        var button = buttonObject.AddComponent<UnityEngine.UI.Button>();
+        button.targetGraphic = image;
+        button.onClick.AddListener(placementController.PlaceAtScreenCenter);
+
+        var rectTransform = buttonObject.GetComponent<RectTransform>();
+        rectTransform.anchorMin = new Vector2(0.2f, 0.06f);
+        rectTransform.anchorMax = new Vector2(0.8f, 0.14f);
+        rectTransform.offsetMin = Vector2.zero;
+        rectTransform.offsetMax = Vector2.zero;
+
+        var textObject = new GameObject("Button Text");
+        textObject.transform.SetParent(buttonObject.transform, false);
+
+        var text = textObject.AddComponent<UnityEngine.UI.Text>();
+        text.text = "Place Track Here";
+        text.alignment = TextAnchor.MiddleCenter;
+        text.color = Color.white;
+        text.fontSize = 24;
+        text.font = instructionLabel != null && instructionLabel.font != null
+            ? instructionLabel.font
+            : Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+        var textRect = text.rectTransform;
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = Vector2.zero;
+        textRect.offsetMax = Vector2.zero;
     }
 
 #if UNITY_EDITOR

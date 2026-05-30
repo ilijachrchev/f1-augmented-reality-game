@@ -37,15 +37,7 @@ public class RaceHUD : MonoBehaviour
 
     void UpdateHUD()
     {
-        if (lapText != null)
-        {
-            lapText.text = "Lap: 1/5";
-        }
-
-        if (leaderText != null)
-        {
-            leaderText.text = "Leader: ---";
-        }
+        SetPlacementInfo();
     }
 
     void UpdateRaceTime()
@@ -71,6 +63,30 @@ public class RaceHUD : MonoBehaviour
         if (leaderText != null)
         {
             leaderText.text = $"Leader: {driverCode}";
+        }
+    }
+
+    public void SetPlacementInfo()
+    {
+        if (lapText != null)
+        {
+            lapText.text = "Place track";
+        }
+
+        if (raceTimeText != null)
+        {
+            raceTimeText.text = "Time: 0:00";
+        }
+
+        if (leaderText != null)
+        {
+            leaderText.text = "Leader: ---";
+        }
+
+        TMP_Text targetText = GetStatusText();
+        if (targetText != null)
+        {
+            targetText.text = "Tap to place track";
         }
     }
 

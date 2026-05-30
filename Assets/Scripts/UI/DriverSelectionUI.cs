@@ -74,6 +74,8 @@ public class DriverSelectionUI : MonoBehaviour
         AudioManager.Instance?.PlayMenuClick();
         Debug.Log($"Selected driver: {driver.fullName}");
         GameState.Instance.SelectedDriver = driver;
+        GameState.Instance.PlacedTrack = null;
+        GameState.Instance.CurrentRaceState = RaceState.PreRace;
         SceneManager.LoadScene("RaceScene");
     }
 }

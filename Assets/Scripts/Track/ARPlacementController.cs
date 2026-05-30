@@ -12,9 +12,12 @@ public class ARPlacementController : MonoBehaviour
     [SerializeField] private ARPlaneManager planeManager;
     [SerializeField] private GameObject placeholderTrackPrefab;
     [SerializeField] private UnityEngine.UI.Text instructionLabel;
+    [SerializeField] private bool autoPlaceForPrototype = false;
+    [SerializeField] private float autoPlaceDelay = 0.75f;
 
     private GameObject placedTrack;
     private float lastPlacementDiameter = 0.85f;
+    private float sceneStartTime;
 
     public void Configure(
         ARRaycastManager arRaycastManager,
@@ -43,28 +46,88 @@ public class ARPlacementController : MonoBehaviour
 
     private void Start()
     {
-        SetInstruction("Move your phone slowly to scan a flat surface.");
+        sceneStartTime = Time.time;
+        SetInstruction("Tap the screen or Place Track Here to create the test track.");
     }
 
     private void Update()
     {
-        if (placedTrack != null || raycastManager == null)
+        if (placedTrack != null)
         {
             return;
         }
 
         if (!TryGetTapPosition(out Vector2 tapPosition))
         {
+            TryAutoPlace();
             return;
         }
 
         if (!TryGetPlacementPose(tapPosition, out Pose placementPose))
         {
-            SetInstruction("No surface found there. Move around slowly, then tap a flat surface.");
+            PlaceManuallyInFrontOfCamera();
             return;
         }
 
         PlaceTrack(placementPose);
+    }
+
+    public void PlaceManuallyInFrontOfCamera()
+    {
+        if (placedTrack != null)
+        {
+            return;
+        }
+
+        Camera camera = Camera.main;
+        if (camera == null)
+        {
+            SetInstruction("Camera is not ready yet.");
+            return;
+        }
+
+        Vector3 forward = Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized;
+        if (forward.sqrMagnitude < 0.01f)
+        {
+            forward = Vector3.ProjectOnPlane(camera.transform.up * -1f, Vector3.up).normalized;
+        }
+
+        if (forward.sqrMagnitude < 0.01f)
+        {
+            forward = Vector3.forward;
+        }
+
+        Vector3 position = camera.transform.position + forward * 0.9f + Vector3.down * 0.45f;
+        Pose manualPose = new(position, Quaternion.LookRotation(forward, Vector3.up));
+        lastPlacementDiameter = 0.75f;
+        PlaceTrack(manualPose);
+    }
+
+    public void PlaceAtScreenCenter()
+    {
+        if (placedTrack != null)
+        {
+            return;
+        }
+
+        Vector2 center = new(Screen.width * 0.5f, Screen.height * 0.5f);
+        if (TryGetPlacementPose(center, out Pose placementPose))
+        {
+            PlaceTrack(placementPose);
+            return;
+        }
+
+        PlaceManuallyInFrontOfCamera();
+    }
+
+    private void TryAutoPlace()
+    {
+        if (!autoPlaceForPrototype || Time.time - sceneStartTime < autoPlaceDelay)
+        {
+            return;
+        }
+
+        PlaceManuallyInFrontOfCamera();
     }
 
     private static bool TryGetTapPosition(out Vector2 tapPosition)
@@ -79,11 +142,29 @@ public class ARPlacementController : MonoBehaviour
             }
         }
 
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (Input.touchCount > 0)
+        {
+            Touch touch = Input.GetTouch(0);
+            if (touch.phase == TouchPhase.Began)
+            {
+                tapPosition = touch.position;
+                return true;
+            }
+        }
+
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             tapPosition = Mouse.current.position.ReadValue();
             return true;
         }
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            tapPosition = Input.mousePosition;
+            return true;
+        }
+#endif
 
         tapPosition = default;
         return false;
@@ -91,10 +172,21 @@ public class ARPlacementController : MonoBehaviour
 
     private bool TryGetPlacementPose(Vector2 tapPosition, out Pose placementPose)
     {
-        if (raycastManager.Raycast(tapPosition, Hits, TrackableType.PlaneWithinPolygon))
+        if (raycastManager == null)
+        {
+            placementPose = default;
+            return false;
+        }
+
+        const TrackableType placementTrackables =
+            TrackableType.PlaneWithinPolygon |
+            TrackableType.PlaneWithinBounds |
+            TrackableType.PlaneEstimated;
+
+        if (raycastManager.Raycast(tapPosition, Hits, placementTrackables))
         {
             ARRaycastHit hit = Hits[0];
-            placementPose = hit.pose;
+            placementPose = AlignPoseWithCamera(hit.pose);
             lastPlacementDiameter = EstimateTrackDiameter(hit);
             return true;
         }
@@ -123,6 +215,21 @@ public class ARPlacementController : MonoBehaviour
 
         placementPose = default;
         return false;
+    }
+
+    private static Pose AlignPoseWithCamera(Pose hitPose)
+    {
+        var camera = Camera.main;
+        Vector3 forward = camera != null
+            ? Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized
+            : Vector3.forward;
+
+        if (forward.sqrMagnitude < 0.01f)
+        {
+            forward = Vector3.forward;
+        }
+
+        return new Pose(hitPose.position, Quaternion.LookRotation(forward, Vector3.up));
     }
 
     private void PlaceTrack(Pose pose)
@@ -197,6 +304,24 @@ public class ARPlacementController : MonoBehaviour
         {
             plane.gameObject.SetActive(false);
         }
+    }
+
+    private bool HasDetectedPlanes()
+    {
+        if (planeManager == null)
+        {
+            return false;
+        }
+
+        foreach (ARPlane plane in planeManager.trackables)
+        {
+            if (plane != null && plane.trackingState == TrackingState.Tracking)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void SetInstruction(string message)

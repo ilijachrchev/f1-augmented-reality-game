@@ -23,7 +23,6 @@ public static class ARProceduralTrackFactory
         var localControlPoints = GenerateControlPoints(minRadius, maxRadius);
         var localWaypoints = SampleClosedLoop(localControlPoints, WaypointCount);
 
-        CreateBase(root.transform, trackDiameter);
         CreateRoadMesh(root.transform, localWaypoints, roadWidth);
         CreateCurbs(root.transform, localWaypoints, roadWidth);
         CreateBarrierRails(root.transform, localWaypoints, roadWidth);
@@ -106,17 +105,6 @@ public static class ARProceduralTrackFactory
             + (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
     }
 
-    private static void CreateBase(Transform root, float trackDiameter)
-    {
-        var basePlate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        basePlate.name = "Generated Grass Base";
-        basePlate.transform.SetParent(root, false);
-        basePlate.transform.localPosition = new Vector3(0f, -0.006f, 0f);
-        float baseSize = trackDiameter * 1.1f;
-        basePlate.transform.localScale = new Vector3(baseSize, 0.012f, baseSize);
-        basePlate.GetComponent<Renderer>().material.color = new Color(0.05f, 0.32f, 0.12f);
-    }
-
     private static void CreateRoadMesh(Transform root, List<Vector3> waypoints, float roadWidth)
     {
         var roadObject = new GameObject("Road Mesh");
@@ -166,15 +154,7 @@ public static class ARProceduralTrackFactory
 
     private static Material CreateRoadMaterial()
     {
-        var shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null)
-        {
-            shader = Shader.Find("Standard");
-        }
-
-        var material = new Material(shader);
-        material.color = new Color(0.035f, 0.035f, 0.04f);
-        return material;
+        return CreateColorMaterial(new Color(0.035f, 0.035f, 0.04f));
     }
 
     private static void CreateCurbs(Transform root, List<Vector3> waypoints, float roadWidth)
@@ -318,15 +298,45 @@ public static class ARProceduralTrackFactory
 
     private static Material CreateColorMaterial(Color color)
     {
-        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null)
+        {
+            shader = Shader.Find("Unlit/Color");
+        }
+
+        if (shader == null)
+        {
+            shader = Shader.Find("Sprites/Default");
+        }
+
         if (shader == null)
         {
             shader = Shader.Find("Standard");
         }
 
         var material = new Material(shader);
-        material.color = color;
+        SetMaterialColor(material, color);
         return material;
+    }
+
+    private static void SetMaterialColor(Material material, Color color)
+    {
+        if (material == null)
+        {
+            return;
+        }
+
+        if (material.HasProperty("_BaseColor"))
+        {
+            material.SetColor("_BaseColor", color);
+        }
+
+        if (material.HasProperty("_Color"))
+        {
+            material.SetColor("_Color", color);
+        }
+
+        material.color = color;
     }
 
     private static void CreateStartFinishLine(Transform root, List<Vector3> waypoints, float roadWidth)
@@ -342,7 +352,7 @@ public static class ARProceduralTrackFactory
         startLine.transform.localPosition = start + Vector3.up * 0.011f;
         startLine.transform.localRotation = Quaternion.LookRotation(acrossTrack, Vector3.up);
         startLine.transform.localScale = new Vector3(0.01f, 0.006f, roadWidth * 1.15f);
-        startLine.GetComponent<Renderer>().material.color = Color.white;
+        startLine.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial(Color.white);
     }
 
     private static Transform[] CreateWaypointTransforms(Transform root, List<Vector3> waypoints)
