@@ -7,7 +7,7 @@ public class WaypointFollower : MonoBehaviour
     public Transform[] waypoints;
     public float speed = 2f;
     public float arriveDistance = 0.1f;
-    public float turnSpeed = 5f;
+    public float turnSpeed = 5f;   
     public float overtakeLateralOffset = 0.15f;
     public float overtakeSpeedBoost = 1.25f;
     public float overtakeMaxDuration = 2.5f;
@@ -23,6 +23,7 @@ public class WaypointFollower : MonoBehaviour
     private float overtakeTimer;              
     private int overtakeSide;                 
     private float currentLateralOffset;
+    private bool hasCrossedStartLine = false;
 
 
     public int targetLaps = 5;
@@ -74,6 +75,7 @@ public class WaypointFollower : MonoBehaviour
         overtakeTarget = null;
         overtakeTimer = 0f;
         currentLateralOffset = 0f;
+        hasCrossedStartLine = false;
 
         ApplyTeamColor();
     }
@@ -145,20 +147,27 @@ public class WaypointFollower : MonoBehaviour
         {
             int nextIndex = (currentIndex + 1) % waypoints.Length;
 
-            if (nextIndex == 0)
+            if (currentIndex == 0)
             {
-                LapsCompleted++;
-                Debug.Log(gameObject.name + " completed lap " + LapsCompleted);
-
-                if (dnfLap >= 0 && LapsCompleted == dnfLap) {
-                    isStopped = true;
-                    DidNotFinish = true;
-                    Debug.Log(gameObject.name + " DNF on lap " + LapsCompleted + " (mechanical failure)");
-                }
-                else if (LapsCompleted >= targetLaps)
+                if (!hasCrossedStartLine)
                 {
-                    isStopped = true;
-                    Debug.Log(gameObject.name + " has finished the race");
+                    hasCrossedStartLine = true;
+                }
+                else
+                {
+                    LapsCompleted++;
+                    Debug.Log(gameObject.name + " completed lap " + LapsCompleted);
+
+                    if (dnfLap >= 0 && LapsCompleted == dnfLap) {
+                        isStopped = true;
+                        DidNotFinish = true;
+                        Debug.Log(gameObject.name + " DNF on lap " + LapsCompleted + " (mechanical failure)");
+                    }
+                    else if (LapsCompleted >= targetLaps)
+                    {
+                        isStopped = true;
+                        Debug.Log(gameObject.name + " has finished the race");
+                    }
                 }
             }
             currentIndex = nextIndex;
@@ -187,7 +196,7 @@ public class WaypointFollower : MonoBehaviour
     {
         if (target == null || target == this) return;
         if (IsOvertaking) return;
-
+            
 
         overtakeTarget = target;
         overtakeTimer = overtakeMaxDuration;

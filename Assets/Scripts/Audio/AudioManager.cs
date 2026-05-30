@@ -80,15 +80,19 @@ public class AudioManager : MonoBehaviour
 
     private void HandleLapSound(RaceState state)
     {
-        if (state != RaceState.Racing) return;
+        if (state != RaceState.Racing) { lastLapLogged = 0; return; }
         if (raceManager == null) return;
 
-        WaypointFollower playerCar = GetPlayerCar();
-        if (playerCar == null) return;
-
-        if (playerCar.LapsCompleted != lastLapLogged && playerCar.LapsCompleted > 0)
+        WaypointFollower leader = null;
+        foreach (WaypointFollower car in raceManager.GetRanking())
         {
-            lastLapLogged = playerCar.LapsCompleted;
+            if (!car.DidNotFinish) { leader = car; break; }
+        }
+        if (leader == null) return;
+
+        if (leader.LapsCompleted > lastLapLogged && leader.LapsCompleted > 0)
+        {
+            lastLapLogged = leader.LapsCompleted;
             PlaySFX(lapComplete);
         }
     }
