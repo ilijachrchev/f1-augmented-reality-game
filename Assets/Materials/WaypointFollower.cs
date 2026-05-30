@@ -23,6 +23,7 @@ public class WaypointFollower : MonoBehaviour
     private float overtakeTimer;              
     private int overtakeSide;                 
     private float currentLateralOffset;
+    private float rideHeightOffset;
     private bool hasCrossedStartLine = false;
 
 
@@ -78,6 +79,9 @@ public class WaypointFollower : MonoBehaviour
         overtakeTarget = null;
         overtakeTimer = 0f;
         currentLateralOffset = 0f;
+        rideHeightOffset = waypoints != null && waypoints.Length > 0
+            ? transform.position.y - waypoints[0].position.y
+            : 0f;
         hasCrossedStartLine = false;
 
         ApplyTeamColor();
@@ -124,6 +128,7 @@ public class WaypointFollower : MonoBehaviour
             lateralAxis = Vector3.Cross(Vector3.up, directionToTarget.normalized);
         }
         Vector3 aimPoint = target.position + lateralAxis * currentLateralOffset;
+        aimPoint.y = target.position.y + rideHeightOffset;
 
         Vector3 directionToAim = aimPoint - transform.position;
         directionToAim.y = 0f;
@@ -143,7 +148,7 @@ public class WaypointFollower : MonoBehaviour
             speed * speedMultiplier * Time.deltaTime
         );
 
-        distanceToCurrentWaypoint = Vector3.Distance(transform.position, target.position);
+        distanceToCurrentWaypoint = Vector3.Distance(transform.position, aimPoint);
 
 
         if (distanceToCurrentWaypoint < arriveDistance)

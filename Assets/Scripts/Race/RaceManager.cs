@@ -242,8 +242,7 @@ public class RaceManager : MonoBehaviour
             slot.SetParent(gridParent.transform, true);
             slot.position = start
                 - forward * (gridBackOffset + row * rowSpacing)
-                + lateral * (column == 0 ? -laneOffset : laneOffset)
-                + Vector3.up * heightOffset;
+                + lateral * (column == 0 ? -laneOffset : laneOffset);
             slot.rotation = Quaternion.LookRotation(forward, Vector3.up);
             slots[i] = slot;
         }
