@@ -12,8 +12,8 @@ public class ARPlacementController : MonoBehaviour
     [SerializeField] private ARPlaneManager planeManager;
     [SerializeField] private GameObject placeholderTrackPrefab;
     [SerializeField] private UnityEngine.UI.Text instructionLabel;
-    [SerializeField] private bool autoPlaceOnFirstSurface = true;
-    [SerializeField] private float autoPlaceDelay = 1.5f;
+    [SerializeField] private bool autoPlaceForPrototype = false;
+    [SerializeField] private float autoPlaceDelay = 0.75f;
 
     private GameObject placedTrack;
     private float lastPlacementDiameter = 0.85f;
@@ -47,12 +47,12 @@ public class ARPlacementController : MonoBehaviour
     private void Start()
     {
         sceneStartTime = Time.time;
-        SetInstruction("Move your phone slowly to scan a flat surface.");
+        SetInstruction("Tap the screen or Place Track Here to create the test track.");
     }
 
     private void Update()
     {
-        if (placedTrack != null || raycastManager == null)
+        if (placedTrack != null)
         {
             return;
         }
@@ -65,16 +65,47 @@ public class ARPlacementController : MonoBehaviour
 
         if (!TryGetPlacementPose(tapPosition, out Pose placementPose))
         {
-            SetInstruction("No surface found there. Move around slowly, then tap a flat surface.");
+            PlaceManuallyInFrontOfCamera();
             return;
         }
 
         PlaceTrack(placementPose);
     }
 
-    private void TryAutoPlace()
+    public void PlaceManuallyInFrontOfCamera()
     {
-        if (!autoPlaceOnFirstSurface || Time.time - sceneStartTime < autoPlaceDelay)
+        if (placedTrack != null)
+        {
+            return;
+        }
+
+        Camera camera = Camera.main;
+        if (camera == null)
+        {
+            SetInstruction("Camera is not ready yet.");
+            return;
+        }
+
+        Vector3 forward = Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized;
+        if (forward.sqrMagnitude < 0.01f)
+        {
+            forward = Vector3.ProjectOnPlane(camera.transform.up * -1f, Vector3.up).normalized;
+        }
+
+        if (forward.sqrMagnitude < 0.01f)
+        {
+            forward = Vector3.forward;
+        }
+
+        Vector3 position = camera.transform.position + forward * 0.9f + Vector3.down * 0.45f;
+        Pose manualPose = new(position, Quaternion.LookRotation(forward, Vector3.up));
+        lastPlacementDiameter = 0.75f;
+        PlaceTrack(manualPose);
+    }
+
+    public void PlaceAtScreenCenter()
+    {
+        if (placedTrack != null)
         {
             return;
         }
@@ -86,10 +117,17 @@ public class ARPlacementController : MonoBehaviour
             return;
         }
 
-        if (HasDetectedPlanes())
+        PlaceManuallyInFrontOfCamera();
+    }
+
+    private void TryAutoPlace()
+    {
+        if (!autoPlaceForPrototype || Time.time - sceneStartTime < autoPlaceDelay)
         {
-            SetInstruction("Tap a detected flat surface to place the track.");
+            return;
         }
+
+        PlaceManuallyInFrontOfCamera();
     }
 
     private static bool TryGetTapPosition(out Vector2 tapPosition)
@@ -134,6 +172,12 @@ public class ARPlacementController : MonoBehaviour
 
     private bool TryGetPlacementPose(Vector2 tapPosition, out Pose placementPose)
     {
+        if (raycastManager == null)
+        {
+            placementPose = default;
+            return false;
+        }
+
         const TrackableType placementTrackables =
             TrackableType.PlaneWithinPolygon |
             TrackableType.PlaneWithinBounds |
