@@ -77,8 +77,7 @@ public class RaceCarMarkerManager : MonoBehaviour
         labels.Clear();
         List<WaypointFollower> ranking = raceManager.GetRanking();
         DriverData selectedDriver = GameState.Instance != null ? GameState.Instance.SelectedDriver : null;
-        WaypointFollower selectedCar = null;
-        int activePosition = 0;
+        int position = 1;
 
         foreach (WaypointFollower car in ranking)
         {
@@ -87,43 +86,29 @@ public class RaceCarMarkerManager : MonoBehaviour
                 continue;
             }
 
-            if (selectedDriver != null && car.Driver != null && car.Driver.driverId == selectedDriver.driverId)
-            {
-                selectedCar = car;
-            }
-
             if (car.DidNotFinish)
             {
                 labels[car] = "DNF";
+                position++;
                 continue;
             }
 
-            if (activePosition < 3)
+            string label = GetPositionLabel(position);
+            if (selectedDriver != null && car.Driver != null && car.Driver.driverId == selectedDriver.driverId)
             {
-                labels[car] = GetPositionLabel(activePosition + 1);
+                label += " • YOU";
             }
 
-            activePosition++;
+            labels[car] = label;
+            position++;
         }
-
-        if (selectedCar != null && !selectedCar.DidNotFinish)
-        {
-            if (labels.TryGetValue(selectedCar, out string positionLabel))
-            {
-                labels[selectedCar] = positionLabel + " • YOU";
-            }
-            else
-            {
-                labels[selectedCar] = "YOU";
-            }
-        }
-
-        RemoveUnusedMarkers();
 
         foreach (var entry in labels)
         {
             SetMarker(entry.Key, entry.Value);
         }
+
+        RemoveUnusedMarkers();
     }
 
     private void SetMarker(WaypointFollower car, string text)
@@ -202,7 +187,8 @@ public class RaceCarMarkerManager : MonoBehaviour
         {
             1 => "1st",
             2 => "2nd",
-            _ => "3rd"
+            3 => "3rd",
+            _ => position + "th"
         };
     }
 

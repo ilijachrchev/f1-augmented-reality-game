@@ -8,7 +8,7 @@ public class WaypointFollower : MonoBehaviour
     public float speed = 2f;
     public float arriveDistance = 0.1f;
     public float turnSpeed = 5f;   
-    public float overtakeLateralOffset = 0.15f;
+    public float overtakeLateralOffset = 0.035f;
     public float overtakeSpeedBoost = 1.25f;
     public float overtakeMaxDuration = 2.5f;
     public float overtakeBlendSpeed = 3f;
