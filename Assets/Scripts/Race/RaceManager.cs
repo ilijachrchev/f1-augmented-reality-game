@@ -19,6 +19,7 @@ public class RaceManager : MonoBehaviour
     public float CountdownRemaining { get; private set; }
 
     private readonly List<WaypointFollower> cars = new();
+    private readonly List<WaypointFollower> finishOrder = new();
     private bool resultsLogged = false;
     private int lastWholeSecondLogged = -1;
     private bool racePrepared = false;
@@ -342,6 +343,7 @@ public class RaceManager : MonoBehaviour
     {
         racePrepared = true;
         cars.Clear();
+        finishOrder.Clear();
         resultsLogged = false;
 
         int spawnCount = Mathf.Min(carCount, startSlots.Length);
@@ -480,23 +482,45 @@ public class RaceManager : MonoBehaviour
             return;
         }
 
-        WaypointFollower leader = GetLeader();
-        if (leader != null && leader.LapsCompleted >= targetLaps)
+        UpdateFinishOrder();
+
+        if (IsRaceComplete())
         {
-            StopAllCars();
-            leader.transform.position = waypoints[0].position;
             LogFinalStandings();
             resultsLogged = true;
             SetState(RaceState.Finished);
         }
     }
 
-    private void StopAllCars()
+    private void UpdateFinishOrder()
     {
         foreach (WaypointFollower car in cars)
         {
-            car.isStopped = true;
+            if (car.IsFinished && car.FinishPosition == 0 && !car.DidNotFinish)
+            {
+                finishOrder.Add(car);
+                car.SetFinishPosition(finishOrder.Count);
+                Debug.Log(car.name + " locked P" + car.FinishPosition);
+            }
         }
+    }
+
+    private bool IsRaceComplete()
+    {
+        if (cars.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (WaypointFollower car in cars)
+        {
+            if (!car.IsFinished && !car.DidNotFinish)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public List<WaypointFollower> GetRanking()
@@ -504,14 +528,37 @@ public class RaceManager : MonoBehaviour
         List<WaypointFollower> sorted = new(cars);
         sorted.Sort((a, b) =>
         {
-            if (a.DidNotFinish != b.DidNotFinish)
+            int aGroup = GetRankingGroup(a);
+            int bGroup = GetRankingGroup(b);
+
+            if (aGroup != bGroup)
             {
-                return a.DidNotFinish.CompareTo(b.DidNotFinish);
+                return aGroup.CompareTo(bGroup);
+            }
+
+            if (a.IsFinished && b.IsFinished)
+            {
+                return a.FinishPosition.CompareTo(b.FinishPosition);
             }
 
             return b.TrackProgress.CompareTo(a.TrackProgress);
         });
         return sorted;
+    }
+
+    private int GetRankingGroup(WaypointFollower car)
+    {
+        if (car.IsFinished)
+        {
+            return 0;
+        }
+
+        if (!car.DidNotFinish)
+        {
+            return 1;
+        }
+
+        return 2;
     }
 
     private WaypointFollower GetLeader()
