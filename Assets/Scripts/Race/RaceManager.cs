@@ -73,6 +73,17 @@ public class RaceManager : MonoBehaviour
         {
             raceHUD = FindFirstObjectByType<RaceHUD>();
         }
+
+        var markerManager = FindFirstObjectByType<RaceCarMarkerManager>();
+        if (markerManager == null)
+        {
+            markerManager = gameObject.AddComponent<RaceCarMarkerManager>();
+        }
+
+        if (markerManager.raceManager == null)
+        {
+            markerManager.raceManager = this;
+        }
     }
 
     private bool TryPrepareRace()
@@ -561,17 +572,12 @@ public class RaceManager : MonoBehaviour
         List<WaypointFollower> sorted = new(cars);
         sorted.Sort((a, b) =>
         {
-            if (a.LapsCompleted != b.LapsCompleted)
+            if (a.DidNotFinish != b.DidNotFinish)
             {
-                return b.LapsCompleted.CompareTo(a.LapsCompleted);
+                return a.DidNotFinish.CompareTo(b.DidNotFinish);
             }
 
-            if (a.CurrentWaypointIndex != b.CurrentWaypointIndex)
-            {
-                return b.CurrentWaypointIndex.CompareTo(a.CurrentWaypointIndex);
-            }
-
-            return a.DistanceToCurrentWaypoint.CompareTo(b.DistanceToCurrentWaypoint);
+            return b.TrackProgress.CompareTo(a.TrackProgress);
         });
         return sorted;
     }
