@@ -93,6 +93,21 @@ public class RaceCarMarkerManager : MonoBehaviour
                 continue;
             }
 
+            if (car.IsFinished)
+            {
+                string finishedLabel = car.FinishPosition > 0
+                    ? "FINISHED " + GetPositionLabel(car.FinishPosition)
+                    : "FINISHED";
+                if (selectedDriver != null && car.Driver != null && car.Driver.driverId == selectedDriver.driverId)
+                {
+                    finishedLabel += " • YOU";
+                }
+
+                labels[car] = finishedLabel;
+                position++;
+                continue;
+            }
+
             string label = GetPositionLabel(position);
             if (selectedDriver != null && car.Driver != null && car.Driver.driverId == selectedDriver.driverId)
             {
@@ -134,7 +149,7 @@ public class RaceCarMarkerManager : MonoBehaviour
         canvas.sortingOrder = 100;
 
         var canvasRect = canvas.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(130f, 42f);
+        canvasRect.sizeDelta = new Vector2(190f, 42f);
         canvasRect.localScale = Vector3.one * 0.0005f;
 
         var backgroundObject = new GameObject("Background");
@@ -183,11 +198,16 @@ public class RaceCarMarkerManager : MonoBehaviour
 
     private static string GetPositionLabel(int position)
     {
-        return position switch
+        if ((position % 100) is >= 11 and <= 13)
         {
-            1 => "1st",
-            2 => "2nd",
-            3 => "3rd",
+            return position + "th";
+        }
+
+        return (position % 10) switch
+        {
+            1 => position + "st",
+            2 => position + "nd",
+            3 => position + "rd",
             _ => position + "th"
         };
     }
