@@ -73,6 +73,17 @@ public class RaceManager : MonoBehaviour
         {
             raceHUD = FindFirstObjectByType<RaceHUD>();
         }
+
+        var markerManager = FindFirstObjectByType<RaceCarMarkerManager>();
+        if (markerManager == null)
+        {
+            markerManager = gameObject.AddComponent<RaceCarMarkerManager>();
+        }
+
+        if (markerManager.raceManager == null)
+        {
+            markerManager.raceManager = this;
+        }
     }
 
     private bool TryPrepareRace()

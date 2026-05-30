@@ -41,9 +41,11 @@ public class WaypointFollower : MonoBehaviour
         get
         {
             if (waypoints == null || waypoints.Length == 0) return 0f;
+            if (!hasCrossedStartLine && currentIndex == 0) return 0f;
 
             int waypointCount = waypoints.Length;
             int previousIndex = (currentIndex - 1 + waypointCount) % waypointCount;
+            int completedSegments = previousIndex;
 
             float segmentLength = Vector3.Distance(
                 waypoints[previousIndex].position,
@@ -56,7 +58,8 @@ public class WaypointFollower : MonoBehaviour
                 fraction = 1f - (distanceToCurrentWaypoint / segmentLength);
                 fraction = Mathf.Clamp01(fraction);
             }
-            return (LapsCompleted * waypointCount) + currentIndex + fraction;
+
+            return (LapsCompleted * waypointCount) + completedSegments + fraction;
         }
     }
 
