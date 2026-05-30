@@ -125,7 +125,10 @@ public class WorldLeaderboard : MonoBehaviour
             if (isSelected)
                 line = "<color=#FFD700><b>" + line + "</b></color>";
             else if (car.Team != null && !string.IsNullOrEmpty(car.Team.colorHex))
-                line = $"<color=#{car.Team.colorHex}>{line}</color>";
+            {
+                string colorHex = car.Team.colorHex.TrimStart('#');
+                line = $"<color=#{colorHex}>{line}</color>";
+            }
 
             lines.AppendLine(line);
         }

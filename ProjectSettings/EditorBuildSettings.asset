@@ -5,18 +5,18 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   - enabled: 1
-    path: Assets/Scenes/DriverSelection.unity
-    guid: fab63f232d64d4d4293d10a5e299f6b6
+    path: Assets/Scenes/MainMenu.unity
+    guid: c18f3ec9f601d8948811ab4c766d5f00
   - enabled: 1
     path: Assets/Scenes/TeamSelection.unity
     guid: 2ec93a099f58cf7478fa685798e339bb
   - enabled: 1
-    path: Assets/Scenes/MainMenu.unity
-    guid: c18f3ec9f601d8948811ab4c766d5f00
+    path: Assets/Scenes/DriverSelection.unity
+    guid: fab63f232d64d4d4293d10a5e299f6b6
   - enabled: 1
     path: Assets/Scenes/RaceScene.unity
     guid: 65ef7d924e079934785a0df53075a754

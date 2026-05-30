@@ -2,6 +2,7 @@ using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
@@ -130,6 +131,10 @@ public static class ARSceneBootstrap
         {
             camera.gameObject.AddComponent<ARCameraManager>();
         }
+
+        var cameraData = camera.GetUniversalAdditionalCameraData();
+        cameraData.renderType = CameraRenderType.Base;
+        cameraData.SetRenderer(0);
 
         var cameraBackground = camera.GetComponent<ARCameraBackground>();
         if (cameraBackground == null)

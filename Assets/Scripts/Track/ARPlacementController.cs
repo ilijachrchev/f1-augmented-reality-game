@@ -12,9 +12,12 @@ public class ARPlacementController : MonoBehaviour
     [SerializeField] private ARPlaneManager planeManager;
     [SerializeField] private GameObject placeholderTrackPrefab;
     [SerializeField] private UnityEngine.UI.Text instructionLabel;
+    [SerializeField] private bool autoPlaceOnFirstSurface = true;
+    [SerializeField] private float autoPlaceDelay = 1.5f;
 
     private GameObject placedTrack;
     private float lastPlacementDiameter = 0.85f;
+    private float sceneStartTime;
 
     public void Configure(
         ARRaycastManager arRaycastManager,
@@ -43,6 +46,7 @@ public class ARPlacementController : MonoBehaviour
 
     private void Start()
     {
+        sceneStartTime = Time.time;
         SetInstruction("Move your phone slowly to scan a flat surface.");
     }
 
@@ -55,6 +59,7 @@ public class ARPlacementController : MonoBehaviour
 
         if (!TryGetTapPosition(out Vector2 tapPosition))
         {
+            TryAutoPlace();
             return;
         }
 
@@ -65,6 +70,26 @@ public class ARPlacementController : MonoBehaviour
         }
 
         PlaceTrack(placementPose);
+    }
+
+    private void TryAutoPlace()
+    {
+        if (!autoPlaceOnFirstSurface || Time.time - sceneStartTime < autoPlaceDelay)
+        {
+            return;
+        }
+
+        Vector2 center = new(Screen.width * 0.5f, Screen.height * 0.5f);
+        if (TryGetPlacementPose(center, out Pose placementPose))
+        {
+            PlaceTrack(placementPose);
+            return;
+        }
+
+        if (HasDetectedPlanes())
+        {
+            SetInstruction("Tap a detected flat surface to place the track.");
+        }
     }
 
     private static bool TryGetTapPosition(out Vector2 tapPosition)
@@ -79,11 +104,29 @@ public class ARPlacementController : MonoBehaviour
             }
         }
 
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (Input.touchCount > 0)
+        {
+            Touch touch = Input.GetTouch(0);
+            if (touch.phase == TouchPhase.Began)
+            {
+                tapPosition = touch.position;
+                return true;
+            }
+        }
+
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             tapPosition = Mouse.current.position.ReadValue();
             return true;
         }
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            tapPosition = Input.mousePosition;
+            return true;
+        }
+#endif
 
         tapPosition = default;
         return false;
@@ -91,10 +134,15 @@ public class ARPlacementController : MonoBehaviour
 
     private bool TryGetPlacementPose(Vector2 tapPosition, out Pose placementPose)
     {
-        if (raycastManager.Raycast(tapPosition, Hits, TrackableType.PlaneWithinPolygon))
+        const TrackableType placementTrackables =
+            TrackableType.PlaneWithinPolygon |
+            TrackableType.PlaneWithinBounds |
+            TrackableType.PlaneEstimated;
+
+        if (raycastManager.Raycast(tapPosition, Hits, placementTrackables))
         {
             ARRaycastHit hit = Hits[0];
-            placementPose = hit.pose;
+            placementPose = AlignPoseWithCamera(hit.pose);
             lastPlacementDiameter = EstimateTrackDiameter(hit);
             return true;
         }
@@ -123,6 +171,21 @@ public class ARPlacementController : MonoBehaviour
 
         placementPose = default;
         return false;
+    }
+
+    private static Pose AlignPoseWithCamera(Pose hitPose)
+    {
+        var camera = Camera.main;
+        Vector3 forward = camera != null
+            ? Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized
+            : Vector3.forward;
+
+        if (forward.sqrMagnitude < 0.01f)
+        {
+            forward = Vector3.forward;
+        }
+
+        return new Pose(hitPose.position, Quaternion.LookRotation(forward, Vector3.up));
     }
 
     private void PlaceTrack(Pose pose)
@@ -197,6 +260,24 @@ public class ARPlacementController : MonoBehaviour
         {
             plane.gameObject.SetActive(false);
         }
+    }
+
+    private bool HasDetectedPlanes()
+    {
+        if (planeManager == null)
+        {
+            return false;
+        }
+
+        foreach (ARPlane plane in planeManager.trackables)
+        {
+            if (plane != null && plane.trackingState == TrackingState.Tracking)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void SetInstruction(string message)
