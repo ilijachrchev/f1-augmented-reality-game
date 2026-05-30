@@ -473,6 +473,7 @@ public class RaceManager : MonoBehaviour
         if (leader != null && leader.LapsCompleted >= targetLaps)
         {
             StopAllCars();
+            leader.transform.position = waypoints[0].position;
             LogFinalStandings();
             resultsLogged = true;
             SetState(RaceState.Finished);
