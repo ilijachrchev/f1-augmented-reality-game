@@ -78,7 +78,7 @@ public class RaceCarMarkerManager : MonoBehaviour
         List<WaypointFollower> ranking = raceManager.GetRanking();
         DriverData selectedDriver = GameState.Instance != null ? GameState.Instance.SelectedDriver : null;
         WaypointFollower selectedCar = null;
-        int activePosition = 0;
+        var lockedPositions = new HashSet<int>();
 
         foreach (WaypointFollower car in ranking)
         {
@@ -98,12 +98,39 @@ public class RaceCarMarkerManager : MonoBehaviour
                 continue;
             }
 
-            if (activePosition < 3)
+            if (car.IsFinished)
             {
-                labels[car] = GetPositionLabel(activePosition + 1);
+                if (car.FinishPosition > 0)
+                {
+                    labels[car] = "FINISHED " + GetPositionLabel(car.FinishPosition);
+                    if (car.FinishPosition <= 3)
+                    {
+                        lockedPositions.Add(car.FinishPosition);
+                    }
+                }
+            }
+        }
+
+        int nextActivePosition = 1;
+        foreach (WaypointFollower car in ranking)
+        {
+            if (car == null || car.IsFinished || car.DidNotFinish)
+            {
+                continue;
             }
 
-            activePosition++;
+            while (nextActivePosition <= 3 && lockedPositions.Contains(nextActivePosition))
+            {
+                nextActivePosition++;
+            }
+
+            if (nextActivePosition > 3)
+            {
+                break;
+            }
+
+            labels[car] = GetPositionLabel(nextActivePosition);
+            nextActivePosition++;
         }
 
         if (selectedCar != null && !selectedCar.DidNotFinish)
@@ -114,7 +141,9 @@ public class RaceCarMarkerManager : MonoBehaviour
             }
             else
             {
-                labels[selectedCar] = "YOU";
+                labels[selectedCar] = selectedCar.IsFinished && selectedCar.FinishPosition > 0
+                    ? "FINISHED " + GetPositionLabel(selectedCar.FinishPosition) + " • YOU"
+                    : "YOU";
             }
         }
 
@@ -149,7 +178,7 @@ public class RaceCarMarkerManager : MonoBehaviour
         canvas.sortingOrder = 100;
 
         var canvasRect = canvas.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(130f, 42f);
+        canvasRect.sizeDelta = new Vector2(190f, 42f);
         canvasRect.localScale = Vector3.one * 0.0005f;
 
         var backgroundObject = new GameObject("Background");
@@ -198,11 +227,17 @@ public class RaceCarMarkerManager : MonoBehaviour
 
     private static string GetPositionLabel(int position)
     {
-        return position switch
+        if ((position % 100) is >= 11 and <= 13)
         {
-            1 => "1st",
-            2 => "2nd",
-            _ => "3rd"
+            return position + "th";
+        }
+
+        return (position % 10) switch
+        {
+            1 => position + "st",
+            2 => position + "nd",
+            3 => position + "rd",
+            _ => position + "th"
         };
     }
 
