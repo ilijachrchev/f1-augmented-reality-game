@@ -1418,7 +1418,6 @@ GameObject:
   m_Component:
   - component: {fileID: 832000487}
   - component: {fileID: 832000488}
-  - component: {fileID: 832000489}
   m_Layer: 0
   m_Name: UIManager
   m_TagString: Untagged
@@ -1457,24 +1456,6 @@ MonoBehaviour:
   raceTimeText: {fileID: 136340243}
   leaderText: {fileID: 2100012982}
   statusText: {fileID: 1008728297}
---- !u!114 &832000489
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 832000486}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f39d08ef01e67f7429d257f8df8737db, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ResultsUI
-  resultsPanel: {fileID: 2102706419}
-  scrollContent: {fileID: 2090868616}
-  titleText: {fileID: 24427391}
-  rowPrefab: {fileID: 0}
-  backButton: {fileID: 1124847059}
-  raceManager: {fileID: 731691082}
 --- !u!1 &900702145
 GameObject:
   m_ObjectHideFlags: 0
@@ -1695,7 +1676,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 200, y: -400}
+  m_AnchoredPosition: {x: 290, y: -40}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1027421049
@@ -1720,8 +1701,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Lap 1/5
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
+  m_sharedMaterial: {fileID: 2140032, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1954,10 +1935,10 @@ RectTransform:
   - {fileID: 1822444477}
   m_Father: {fileID: 1332355943}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 400, y: 800}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 0, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 218}
+  m_SizeDelta: {x: 410, y: 400}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1196941482
 MonoBehaviour:
