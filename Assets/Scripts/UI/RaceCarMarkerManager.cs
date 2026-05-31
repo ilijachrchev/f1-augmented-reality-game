@@ -77,8 +77,7 @@ public class RaceCarMarkerManager : MonoBehaviour
         labels.Clear();
         List<WaypointFollower> ranking = raceManager.GetRanking();
         DriverData selectedDriver = GameState.Instance != null ? GameState.Instance.SelectedDriver : null;
-        WaypointFollower selectedCar = null;
-        int activePosition = 0;
+        int position = 1;
 
         foreach (WaypointFollower car in ranking)
         {
@@ -87,43 +86,44 @@ public class RaceCarMarkerManager : MonoBehaviour
                 continue;
             }
 
-            if (selectedDriver != null && car.Driver != null && car.Driver.driverId == selectedDriver.driverId)
-            {
-                selectedCar = car;
-            }
-
             if (car.DidNotFinish)
             {
                 labels[car] = "DNF";
+                position++;
                 continue;
             }
 
-            if (activePosition < 3)
+            if (car.IsFinished)
             {
-                labels[car] = GetPositionLabel(activePosition + 1);
+                string finishedLabel = car.FinishPosition > 0
+                    ? "FINISHED " + GetPositionLabel(car.FinishPosition)
+                    : "FINISHED";
+                if (selectedDriver != null && car.Driver != null && car.Driver.driverId == selectedDriver.driverId)
+                {
+                    finishedLabel += " • YOU";
+                }
+
+                labels[car] = finishedLabel;
+                position++;
+                continue;
             }
 
-            activePosition++;
+            string label = GetPositionLabel(position);
+            if (selectedDriver != null && car.Driver != null && car.Driver.driverId == selectedDriver.driverId)
+            {
+                label += " • YOU";
+            }
+
+            labels[car] = label;
+            position++;
         }
-
-        if (selectedCar != null && !selectedCar.DidNotFinish)
-        {
-            if (labels.TryGetValue(selectedCar, out string positionLabel))
-            {
-                labels[selectedCar] = positionLabel + " • YOU";
-            }
-            else
-            {
-                labels[selectedCar] = "YOU";
-            }
-        }
-
-        RemoveUnusedMarkers();
 
         foreach (var entry in labels)
         {
             SetMarker(entry.Key, entry.Value);
         }
+
+        RemoveUnusedMarkers();
     }
 
     private void SetMarker(WaypointFollower car, string text)
@@ -149,7 +149,7 @@ public class RaceCarMarkerManager : MonoBehaviour
         canvas.sortingOrder = 100;
 
         var canvasRect = canvas.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(130f, 42f);
+        canvasRect.sizeDelta = new Vector2(190f, 42f);
         canvasRect.localScale = Vector3.one * 0.0005f;
 
         var backgroundObject = new GameObject("Background");
@@ -198,11 +198,17 @@ public class RaceCarMarkerManager : MonoBehaviour
 
     private static string GetPositionLabel(int position)
     {
-        return position switch
+        if ((position % 100) is >= 11 and <= 13)
         {
-            1 => "1st",
-            2 => "2nd",
-            _ => "3rd"
+            return position + "th";
+        }
+
+        return (position % 10) switch
+        {
+            1 => position + "st",
+            2 => position + "nd",
+            3 => position + "rd",
+            _ => position + "th"
         };
     }
 

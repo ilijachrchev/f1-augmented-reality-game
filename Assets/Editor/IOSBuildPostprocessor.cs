@@ -1,12 +1,11 @@
+#if UNITY_EDITOR_OSX
 using System.IO;
 using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.iOS.Xcode;
-
 public static class IOSBuildPostprocessor
 {
     private const string RoomPlanStubProjectPath = "Libraries/UnityARKitRoomPlanStubs.cpp";
-
     [PostProcessBuild(1000)]
     public static void OnPostProcessBuild(BuildTarget target, string pathToBuiltProject)
     {
@@ -14,17 +13,14 @@ public static class IOSBuildPostprocessor
         {
             return;
         }
-
         WriteRoomPlanStubs(pathToBuiltProject);
         PatchProject(pathToBuiltProject);
     }
-
     private static void WriteRoomPlanStubs(string pathToBuiltProject)
     {
         string filePath = Path.Combine(pathToBuiltProject, RoomPlanStubProjectPath);
         Directory.CreateDirectory(Path.GetDirectoryName(filePath));
         File.WriteAllText(filePath, @"#include <stdint.h>
-
 extern ""C"" {
 void* UnityARKit_BoundingBox_Construct() { return nullptr; }
 void UnityARKit_BoundingBox_Destruct(void*) {}
@@ -47,27 +43,22 @@ void UnityARKit_BoundingBox_ReleaseChanges(void*) {}
 }
 ");
     }
-
     private static void PatchProject(string pathToBuiltProject)
     {
         string projectPath = PBXProject.GetPBXProjectPath(pathToBuiltProject);
         var project = new PBXProject();
         project.ReadFromFile(projectPath);
-
         string frameworkTarget = project.GetUnityFrameworkTargetGuid();
         RemoveMissingFile(project, frameworkTarget, "Libraries/lib_burst_generated.cpp");
         RemoveMissingFile(project, frameworkTarget, "Libraries/lib_burst_generated.a");
-
         string stubGuid = project.FindFileGuidByProjectPath(RoomPlanStubProjectPath);
         if (string.IsNullOrEmpty(stubGuid))
         {
             stubGuid = project.AddFile(RoomPlanStubProjectPath, RoomPlanStubProjectPath);
         }
-
         project.AddFileToBuild(frameworkTarget, stubGuid);
         project.WriteToFile(projectPath);
     }
-
     private static void RemoveMissingFile(PBXProject project, string targetGuid, string projectPath)
     {
         string guid = project.FindFileGuidByProjectPath(projectPath);
@@ -75,8 +66,8 @@ void UnityARKit_BoundingBox_ReleaseChanges(void*) {}
         {
             return;
         }
-
         project.RemoveFileFromBuild(targetGuid, guid);
         project.RemoveFile(guid);
     }
 }
+#endif

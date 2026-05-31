@@ -8,7 +8,7 @@ public class WaypointFollower : MonoBehaviour
     public float speed = 2f;
     public float arriveDistance = 0.1f;
     public float turnSpeed = 5f;   
-    public float overtakeLateralOffset = 0.15f;
+    public float overtakeLateralOffset = 0f;
     public float overtakeSpeedBoost = 1.25f;
     public float overtakeMaxDuration = 2.5f;
     public float overtakeBlendSpeed = 3f;
@@ -23,13 +23,17 @@ public class WaypointFollower : MonoBehaviour
     private float overtakeTimer;              
     private int overtakeSide;                 
     private float currentLateralOffset;
+    private float rideHeightOffset;
     private bool hasCrossedStartLine = false;
+    private float finishedSpeed;
 
 
     public int targetLaps = 5;
 
     public int dnfLap = -1;
     public bool DidNotFinish {get; private set; } = false;
+    public bool IsFinished { get; private set; } = false;
+    public int FinishPosition { get; private set; } = 0;
     public int CurrentWaypointIndex => currentIndex;
     public float DistanceToCurrentWaypoint => distanceToCurrentWaypoint;
 
@@ -70,14 +74,21 @@ public class WaypointFollower : MonoBehaviour
         Team = team;
         targetLaps = laps;
         speed = carSpeed;
+        finishedSpeed = carSpeed * 0.2f;
         LapsCompleted = 0;
         currentIndex = 0;
         DidNotFinish = false;
+        IsFinished = false;
+        FinishPosition = 0;
         dnfLap = -1;
         isStopped = true;
         overtakeTarget = null;
         overtakeTimer = 0f;
+        overtakeLateralOffset = 0f;
         currentLateralOffset = 0f;
+        rideHeightOffset = waypoints != null && waypoints.Length > 0
+            ? transform.position.y - waypoints[0].position.y
+            : 0f;
         hasCrossedStartLine = false;
 
         ApplyTeamColor();
@@ -86,6 +97,7 @@ public class WaypointFollower : MonoBehaviour
     private void Update()
     {
         if (waypoints == null || waypoints.Length == 0) return;
+        LockToPathHeight();
         if (isStopped) return;
 
         Transform target = waypoints[currentIndex];
@@ -124,6 +136,7 @@ public class WaypointFollower : MonoBehaviour
             lateralAxis = Vector3.Cross(Vector3.up, directionToTarget.normalized);
         }
         Vector3 aimPoint = target.position + lateralAxis * currentLateralOffset;
+        aimPoint.y = target.position.y + rideHeightOffset;
 
         Vector3 directionToAim = aimPoint - transform.position;
         directionToAim.y = 0f;
@@ -142,8 +155,9 @@ public class WaypointFollower : MonoBehaviour
             aimPoint,
             speed * speedMultiplier * Time.deltaTime
         );
+        LockToPathHeight(aimPoint.y);
 
-        distanceToCurrentWaypoint = Vector3.Distance(transform.position, target.position);
+        distanceToCurrentWaypoint = Vector3.Distance(transform.position, aimPoint);
 
 
         if (distanceToCurrentWaypoint < arriveDistance)
@@ -158,18 +172,22 @@ public class WaypointFollower : MonoBehaviour
                 }
                 else
                 {
-                    LapsCompleted++;
-                    Debug.Log(gameObject.name + " completed lap " + LapsCompleted);
-
-                    if (dnfLap >= 0 && LapsCompleted == dnfLap) {
-                        isStopped = true;
-                        DidNotFinish = true;
-                        Debug.Log(gameObject.name + " DNF on lap " + LapsCompleted + " (mechanical failure)");
-                    }
-                    else if (LapsCompleted >= targetLaps)
+                    if (!IsFinished)
                     {
-                        isStopped = true;
-                        Debug.Log(gameObject.name + " has finished the race");
+                        LapsCompleted++;
+                        Debug.Log(gameObject.name + " completed lap " + LapsCompleted);
+
+                        if (dnfLap >= 0 && LapsCompleted == dnfLap) {
+                            isStopped = true;
+                            DidNotFinish = true;
+                            Debug.Log(gameObject.name + " DNF on lap " + LapsCompleted + " (mechanical failure)");
+                        }
+                        else if (LapsCompleted >= targetLaps)
+                        {
+                            IsFinished = true;
+                            speed = finishedSpeed;
+                            Debug.Log(gameObject.name + " has finished the race");
+                        }
                     }
                 }
             }
@@ -207,4 +225,25 @@ public class WaypointFollower : MonoBehaviour
     }
 
     public bool IsOvertaking => overtakeTarget != null;
+
+    private void LockToPathHeight()
+    {
+        Transform target = waypoints[currentIndex];
+        LockToPathHeight(target.position.y + rideHeightOffset);
+    }
+
+    private void LockToPathHeight(float y)
+    {
+        transform.position = new Vector3(transform.position.x, y, transform.position.z);
+    }
+
+    public void SetFinishPosition(int position)
+    {
+        if (FinishPosition > 0 || DidNotFinish)
+        {
+            return;
+        }
+
+        FinishPosition = position;
+    }
 }
