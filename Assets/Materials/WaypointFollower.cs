@@ -8,7 +8,7 @@ public class WaypointFollower : MonoBehaviour
     public float speed = 2f;
     public float arriveDistance = 0.1f;
     public float turnSpeed = 5f;   
-    public float overtakeLateralOffset = 0.035f;
+    public float overtakeLateralOffset = 0f;
     public float overtakeSpeedBoost = 1.25f;
     public float overtakeMaxDuration = 2.5f;
     public float overtakeBlendSpeed = 3f;
@@ -84,6 +84,7 @@ public class WaypointFollower : MonoBehaviour
         isStopped = true;
         overtakeTarget = null;
         overtakeTimer = 0f;
+        overtakeLateralOffset = 0f;
         currentLateralOffset = 0f;
         rideHeightOffset = waypoints != null && waypoints.Length > 0
             ? transform.position.y - waypoints[0].position.y
@@ -96,6 +97,7 @@ public class WaypointFollower : MonoBehaviour
     private void Update()
     {
         if (waypoints == null || waypoints.Length == 0) return;
+        LockToPathHeight();
         if (isStopped) return;
 
         Transform target = waypoints[currentIndex];
@@ -153,6 +155,7 @@ public class WaypointFollower : MonoBehaviour
             aimPoint,
             speed * speedMultiplier * Time.deltaTime
         );
+        LockToPathHeight(aimPoint.y);
 
         distanceToCurrentWaypoint = Vector3.Distance(transform.position, aimPoint);
 
@@ -222,6 +225,17 @@ public class WaypointFollower : MonoBehaviour
     }
 
     public bool IsOvertaking => overtakeTarget != null;
+
+    private void LockToPathHeight()
+    {
+        Transform target = waypoints[currentIndex];
+        LockToPathHeight(target.position.y + rideHeightOffset);
+    }
+
+    private void LockToPathHeight(float y)
+    {
+        transform.position = new Vector3(transform.position.x, y, transform.position.z);
+    }
 
     public void SetFinishPosition(int position)
     {
