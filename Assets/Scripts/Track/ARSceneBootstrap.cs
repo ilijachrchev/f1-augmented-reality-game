@@ -9,6 +9,7 @@ using UnityEngine.XR.ARSubsystems;
 
 public static class ARSceneBootstrap
 {
+    private const float ARCameraNearClipPlane = 0.03f;
     private static int s_LastResetSceneHandle = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -45,6 +46,8 @@ public static class ARSceneBootstrap
         {
             origin = CreateXROrigin();
         }
+
+        ConfigureARCamera();
 
         var planeManager = origin.GetComponent<ARPlaneManager>();
         if (planeManager == null)
@@ -178,6 +181,15 @@ public static class ARSceneBootstrap
         origin.Camera = camera;
         originObject.SetActive(true);
         return origin;
+    }
+
+    private static void ConfigureARCamera()
+    {
+        var camera = Camera.main;
+        if (camera != null)
+        {
+            camera.nearClipPlane = ARCameraNearClipPlane;
+        }
     }
 
     private static void ConfigureTrackedPoseDriver(GameObject cameraObject)

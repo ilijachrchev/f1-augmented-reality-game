@@ -155,7 +155,7 @@ public class RaceManager : MonoBehaviour
 
     private float GetRacePathHeightOffset()
     {
-        return primitiveCarScale.y + 0.012f;
+        return 0.04f;
     }
 
     private Vector3[] GetPlacedTrackWaypointPositions(TrackData placedTrack)
