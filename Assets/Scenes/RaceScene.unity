@@ -1174,7 +1174,7 @@ MonoBehaviour:
   targetLaps: 5
   carCount: 8
   countdownDuration: 3
-  primitiveCarScale: {x: 0.018, y: 0.012, z: 0.038}
+  primitiveCarScale: {x: 0.018, y: 0.04, z: 0.038}
   raceHUD: {fileID: 832000488}
   dnfChanceMultiplier: 0.4
 --- !u!4 &731691083
@@ -2548,7 +2548,7 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.3
+  near clip plane: 0.03
   far clip plane: 1000
   field of view: 60
   orthographic: 0

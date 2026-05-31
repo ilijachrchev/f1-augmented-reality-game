@@ -12,7 +12,7 @@ public class RaceManager : MonoBehaviour
     public int targetLaps = 5;
     public int carCount = 8;
     public float countdownDuration = 3f;
-    public Vector3 primitiveCarScale = new(0.018f, 0.012f, 0.038f);
+    public Vector3 primitiveCarScale = new(0.018f, 0.04f, 0.038f);
     public RaceHUD raceHUD;
 
     public RaceState State { get; private set; } = RaceState.PreRace;
@@ -155,7 +155,7 @@ public class RaceManager : MonoBehaviour
 
     private float GetRacePathHeightOffset()
     {
-        return 0.075f;
+        return 0.08f;
     }
 
     private Vector3[] GetPlacedTrackWaypointPositions(TrackData placedTrack)

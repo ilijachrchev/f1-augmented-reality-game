@@ -143,6 +143,7 @@ public static class ARSceneBootstrap
         camera.transform.SetParent(cameraOffset.transform, false);
         camera.transform.localPosition = Vector3.zero;
         camera.transform.localRotation = Quaternion.identity;
+        camera.nearClipPlane = 0.03f;
 
         if (camera.GetComponent<AudioListener>() == null)
         {
