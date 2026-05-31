@@ -18,6 +18,7 @@ public class RaceManager : MonoBehaviour
     public float countdownDuration = 3f;
     public Vector3 primitiveCarScale = new(0.018f, 0.012f, 0.038f);
     public RaceHUD raceHUD;
+    [SerializeField] private FinalLeaderboardUI finalLeaderboardUI;
 
     public RaceState State { get; private set; } = RaceState.PreRace;
     public float CountdownRemaining { get; private set; }
@@ -78,6 +79,11 @@ public class RaceManager : MonoBehaviour
         if (raceHUD == null)
         {
             raceHUD = FindFirstObjectByType<RaceHUD>();
+        }
+
+        if (finalLeaderboardUI == null)
+        {
+            finalLeaderboardUI = FindFirstObjectByType<FinalLeaderboardUI>();
         }
 
         var markerManager = FindFirstObjectByType<RaceCarMarkerManager>();
@@ -586,6 +592,7 @@ public class RaceManager : MonoBehaviour
         if (IsRaceComplete())
         {
             LogFinalStandings();
+            ShowFinalLeaderboard();
             resultsLogged = true;
             SetState(RaceState.Finished);
         }
@@ -713,6 +720,42 @@ public class RaceManager : MonoBehaviour
         {
             Debug.Log("P" + (i + 1) + ": " + ranking[i].DriverCode + " (" + ranking[i].LapsCompleted + " laps)");
         }
+    }
+
+    private void ShowFinalLeaderboard()
+    {
+        if (finalLeaderboardUI == null)
+        {
+            finalLeaderboardUI = FindFirstObjectByType<FinalLeaderboardUI>();
+        }
+
+        if (finalLeaderboardUI == null)
+        {
+            return;
+        }
+
+        List<WaypointFollower> ranking = GetRanking();
+        var driverNames = new List<string>(ranking.Count);
+        foreach (WaypointFollower car in ranking)
+        {
+            if (car == null)
+            {
+                continue;
+            }
+
+            string driverName = car.Driver != null && !string.IsNullOrWhiteSpace(car.Driver.fullName)
+                ? car.Driver.fullName
+                : car.DriverCode;
+
+            if (string.IsNullOrWhiteSpace(driverName))
+            {
+                driverName = car.gameObject.name;
+            }
+
+            driverNames.Add(driverName);
+        }
+
+        finalLeaderboardUI.Show(driverNames);
     }
 
     private void SetState(RaceState state)
