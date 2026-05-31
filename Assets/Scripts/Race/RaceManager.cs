@@ -195,11 +195,12 @@ public class RaceManager : MonoBehaviour
         waypointParent.transform.SetParent(trackRoot, true);
 
         var placedWaypoints = new Transform[waypointPositions.Length];
+        float flatY = waypointPositions[0].y + heightOffset;
         for (int i = 0; i < waypointPositions.Length; i++)
         {
             var waypoint = new GameObject("Race_WP_" + i.ToString("00")).transform;
             waypoint.SetParent(waypointParent.transform, true);
-            waypoint.position = waypointPositions[i] + Vector3.up * heightOffset;
+            waypoint.position = new Vector3(waypointPositions[i].x, flatY, waypointPositions[i].z);
             placedWaypoints[i] = waypoint;
         }
 
