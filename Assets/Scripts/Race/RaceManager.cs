@@ -5,6 +5,10 @@ using UnityEngine.SceneManagement;
 public class RaceManager : MonoBehaviour
 {
     public GameObject carPrefab;
+    [SerializeField] private GameObject carVisualPrefab;
+    [SerializeField] private Vector3 carVisualLocalPosition = Vector3.zero;
+    [SerializeField] private Vector3 carVisualLocalEulerAngles = Vector3.zero;
+    [SerializeField] private Vector3 carVisualLocalScale = Vector3.one;
     public Transform[] startSlots;
     public Transform[] waypoints;
     public float baseSpeed = 0.55f;
@@ -24,6 +28,7 @@ public class RaceManager : MonoBehaviour
     private int lastWholeSecondLogged = -1;
     private bool racePrepared = false;
     private GameObject generatedRoot;
+    private bool carVisualAttachLogged = false;
 
     public float dnfChanceMultiplier = 0.4f;
 
@@ -365,6 +370,7 @@ public class RaceManager : MonoBehaviour
     private WaypointFollower SpawnCar(int index)
     {
         Transform slot = startSlots[index];
+        bool usingPrimitiveCar = carPrefab == null;
         GameObject car = carPrefab != null
             ? Instantiate(carPrefab, slot.position, slot.rotation)
             : CreatePrimitiveCar(slot.position, slot.rotation);
@@ -373,6 +379,7 @@ public class RaceManager : MonoBehaviour
         TeamData team = GetTeamForDriver(driver);
         car.name = driver != null ? "Car_" + driver.driverId.ToUpperInvariant() : "Car_" + index;
         ApplyCarMaterial(car, team, index);
+        AttachCarVisual(car, usingPrimitiveCar);
 
         var follower = car.GetComponent<WaypointFollower>();
         if (follower == null)
@@ -403,6 +410,30 @@ public class RaceManager : MonoBehaviour
         car.transform.SetPositionAndRotation(position, rotation);
         car.transform.localScale = primitiveCarScale;
         return car;
+    }
+
+    private void AttachCarVisual(GameObject car, bool hideRootMesh)
+    {
+        if (car == null || carVisualPrefab == null)
+        {
+            return;
+        }
+
+        if (hideRootMesh && car.TryGetComponent(out MeshRenderer rootRenderer))
+        {
+            rootRenderer.enabled = false;
+        }
+
+        GameObject visual = Instantiate(carVisualPrefab, car.transform);
+        visual.transform.localPosition = carVisualLocalPosition;
+        visual.transform.localRotation = Quaternion.Euler(carVisualLocalEulerAngles);
+        visual.transform.localScale = carVisualLocalScale;
+
+        if (!carVisualAttachLogged)
+        {
+            Debug.Log("Attached car visual prefab '" + carVisualPrefab.name + "' to spawned race cars.");
+            carVisualAttachLogged = true;
+        }
     }
 
     private static void ApplyCarMaterial(GameObject car, TeamData team, int index)

@@ -1245,6 +1245,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaceManager
   carPrefab: {fileID: 0}
+  carVisualPrefab: {fileID: 100016, guid: 62d38c3b81a175f4585f3bb99fca3071, type: 3}
+  carVisualLocalPosition: {x: 0, y: 0, z: 0}
+  carVisualLocalEulerAngles: {x: 0, y: 180, z: 0}
+  carVisualLocalScale: {x: 1, y: 1, z: 0.4}
   startSlots: []
   waypoints: []
   baseSpeed: 0.2
