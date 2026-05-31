@@ -259,8 +259,64 @@ public class ARPlacementController : MonoBehaviour
             GameState.Instance.PlacedTrack = trackData;
         }
 
+        GameObject crowdRoot = GameObject.Find("CrowdTestRoot");
+        if (crowdRoot != null && trackData != null && trackData.trackRoot != null)
+        {
+            Vector3 crowdScale = new Vector3(0.2f, 0.2f, 0.2f);
+            float crowdDistance = 0.6f;
+
+            SetupCrowdSide(
+                crowdRoot,
+                trackData.trackRoot,
+                new Vector3(0f, 0f, crowdDistance),
+                Quaternion.Euler(0f, 180f, 0f),
+                crowdScale
+            );
+
+            GameObject leftCrowd = Instantiate(crowdRoot, trackData.trackRoot);
+            leftCrowd.name = "Crowd Left";
+            SetupCrowdSide(
+                leftCrowd,
+                trackData.trackRoot,
+                new Vector3(-crowdDistance, 0f, 0f),
+                Quaternion.Euler(0f, 90f, 0f),
+                crowdScale
+            );
+
+            GameObject rightCrowd = Instantiate(crowdRoot, trackData.trackRoot);
+            rightCrowd.name = "Crowd Right";
+            SetupCrowdSide(
+                rightCrowd,
+                trackData.trackRoot,
+                new Vector3(crowdDistance, 0f, 0f),
+                Quaternion.Euler(0f, -90f, 0f),
+                crowdScale
+            );
+
+        }
+
         HideDetectedPlanes();
         SetInstruction("Track placed with " + trackData.waypoints.Count + " waypoints.");
+    }
+
+    private void SetupCrowdSide(
+        GameObject crowdRoot,
+        Transform trackRoot,
+        Vector3 localPosition,
+        Quaternion localRotation,
+        Vector3 localScale)
+    {
+        crowdRoot.transform.SetParent(trackRoot, false);
+        crowdRoot.transform.localPosition = localPosition;
+        crowdRoot.transform.localRotation = localRotation;
+        crowdRoot.transform.localScale = localScale;
+
+        CrowdMaterialFixer fixer = crowdRoot.GetComponent<CrowdMaterialFixer>();
+        if (fixer != null)
+        {
+            fixer.ApplyCrowdMaterialToChildren();
+        }
+
     }
 
     private float EstimateTrackDiameter(ARRaycastHit hit)
@@ -331,4 +387,5 @@ public class ARPlacementController : MonoBehaviour
             instructionLabel.text = message;
         }
     }
+
 }
